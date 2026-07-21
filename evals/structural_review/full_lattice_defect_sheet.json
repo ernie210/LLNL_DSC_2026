@@ -1,0 +1,347 @@
+{
+  "selected_slices": [
+    87,
+    144,
+    200,
+    247,
+    302,
+    357,
+    404,
+    460,
+    499,
+    563,
+    619,
+    677
+  ],
+  "annotations": [
+    {
+      "slice_index": 87,
+      "strut_id": 648,
+      "classification": "disconnected",
+      "x": 713.1676952307794,
+      "y": 246.47157157031123,
+      "support_fraction": 0.4074074074074074
+    },
+    {
+      "slice_index": 87,
+      "strut_id": 1666,
+      "classification": "disconnected",
+      "x": 457.30480465463125,
+      "y": 666.3650925530358,
+      "support_fraction": 0.5185185185185185
+    },
+    {
+      "slice_index": 87,
+      "strut_id": 1088,
+      "classification": "disconnected",
+      "x": 716.6016447875517,
+      "y": 404.4180688137158,
+      "support_fraction": 0.5185185185185185
+    },
+    {
+      "slice_index": 87,
+      "strut_id": 877,
+      "classification": "disconnected",
+      "x": 731.9035860474904,
+      "y": 306.926359664953,
+      "support_fraction": 0.5925925925925926
+    },
+    {
+      "slice_index": 144,
+      "strut_id": 3256,
+      "classification": "disconnected",
+      "x": 514.1447120625427,
+      "y": 463.5179423170641,
+      "support_fraction": 0.37037037037037035
+    },
+    {
+      "slice_index": 144,
+      "strut_id": 3327,
+      "classification": "disconnected",
+      "x": 711.5995315417649,
+      "y": 465.14650758303463,
+      "support_fraction": 0.4444444444444444
+    },
+    {
+      "slice_index": 144,
+      "strut_id": 3547,
+      "classification": "disconnected",
+      "x": 713.3108823497488,
+      "y": 542.7998376403589,
+      "support_fraction": 0.48148148148148145
+    },
+    {
+      "slice_index": 144,
+      "strut_id": 3301,
+      "classification": "disconnected",
+      "x": 671.0025515209542,
+      "y": 506.1584153402008,
+      "support_fraction": 0.5925925925925926
+    },
+    {
+      "slice_index": 144,
+      "strut_id": 3081,
+      "classification": "disconnected",
+      "x": 669.2912007129705,
+      "y": 428.5050852828765,
+      "support_fraction": 0.6296296296296297
+    },
+    {
+      "slice_index": 200,
+      "strut_id": 4911,
+      "classification": "disconnected",
+      "x": 731.9854766947797,
+      "y": 341.4630613777803,
+      "support_fraction": 0.5185185185185185
+    },
+    {
+      "slice_index": 247,
+      "strut_id": 5066,
+      "classification": "disconnected",
+      "x": 551.7386438281229,
+      "y": 366.2005607415693,
+      "support_fraction": 0.25925925925925924
+    },
+    {
+      "slice_index": 247,
+      "strut_id": 4661,
+      "classification": "disconnected",
+      "x": 652.3965792262434,
+      "y": 228.7892940771924,
+      "support_fraction": 0.3333333333333333
+    },
+    {
+      "slice_index": 247,
+      "strut_id": 5531,
+      "classification": "disconnected",
+      "x": 676.2721464373079,
+      "y": 523.5239909081849,
+      "support_fraction": 0.48148148148148145
+    },
+    {
+      "slice_index": 247,
+      "strut_id": 4909,
+      "classification": "disconnected",
+      "x": 731.7861688219516,
+      "y": 310.0038348717054,
+      "support_fraction": 0.6296296296296297
+    },
+    {
+      "slice_index": 302,
+      "strut_id": 6670,
+      "classification": "disconnected",
+      "x": 630.1535037883905,
+      "y": 264.60287820452857,
+      "support_fraction": 0.25925925925925924
+    },
+    {
+      "slice_index": 302,
+      "strut_id": 7359,
+      "classification": "disconnected",
+      "x": 711.4708663754218,
+      "y": 465.584145661031,
+      "support_fraction": 0.37037037037037035
+    },
+    {
+      "slice_index": 302,
+      "strut_id": 7579,
+      "classification": "disconnected",
+      "x": 711.8726371827343,
+      "y": 544.5604404847156,
+      "support_fraction": 0.4444444444444444
+    },
+    {
+      "slice_index": 302,
+      "strut_id": 7139,
+      "classification": "disconnected",
+      "x": 708.4499355667667,
+      "y": 389.25378037006686,
+      "support_fraction": 0.48148148148148145
+    },
+    {
+      "slice_index": 357,
+      "strut_id": 9163,
+      "classification": "disconnected",
+      "x": 732.2585823357487,
+      "y": 420.87699427946114,
+      "support_fraction": 0.5185185185185185
+    },
+    {
+      "slice_index": 357,
+      "strut_id": 8928,
+      "classification": "disconnected",
+      "x": 709.1978046801139,
+      "y": 286.73472422459366,
+      "support_fraction": 0.5555555555555556
+    },
+    {
+      "slice_index": 357,
+      "strut_id": 8723,
+      "classification": "disconnected",
+      "x": 731.4494167507214,
+      "y": 261.60448606771416,
+      "support_fraction": 0.5925925925925926
+    },
+    {
+      "slice_index": 357,
+      "strut_id": 8173,
+      "classification": "disconnected",
+      "x": 398.86954738515266,
+      "y": 90.86323888328202,
+      "support_fraction": 0.6666666666666666
+    },
+    {
+      "slice_index": 404,
+      "strut_id": 10003,
+      "classification": "missing",
+      "x": 596.6552480669243,
+      "y": 682.3188559934603,
+      "support_fraction": 0.1111111111111111
+    },
+    {
+      "slice_index": 404,
+      "strut_id": 9778,
+      "classification": "missing",
+      "x": 614.9949920467252,
+      "y": 665.1172678287954,
+      "support_fraction": 0.14814814814814814
+    },
+    {
+      "slice_index": 404,
+      "strut_id": 10027,
+      "classification": "disconnected",
+      "x": 615.169092729894,
+      "y": 699.3403289190587,
+      "support_fraction": 0.18518518518518517
+    },
+    {
+      "slice_index": 404,
+      "strut_id": 10030,
+      "classification": "disconnected",
+      "x": 630.8762843481084,
+      "y": 682.1521271263249,
+      "support_fraction": 0.2222222222222222
+    },
+    {
+      "slice_index": 404,
+      "strut_id": 9329,
+      "classification": "disconnected",
+      "x": 574.4966556342458,
+      "y": 466.5574077841699,
+      "support_fraction": 0.3333333333333333
+    },
+    {
+      "slice_index": 460,
+      "strut_id": 11171,
+      "classification": "disconnected",
+      "x": 712.2500104024374,
+      "y": 385.7225241489827,
+      "support_fraction": 0.4074074074074074
+    },
+    {
+      "slice_index": 460,
+      "strut_id": 11391,
+      "classification": "disconnected",
+      "x": 719.1996812131064,
+      "y": 458.08399514086625,
+      "support_fraction": 0.6666666666666666
+    },
+    {
+      "slice_index": 499,
+      "strut_id": 13663,
+      "classification": "missing",
+      "x": 159.478466002634,
+      "y": 666.383068423231,
+      "support_fraction": 0.07407407407407407
+    },
+    {
+      "slice_index": 499,
+      "strut_id": 13638,
+      "classification": "missing",
+      "x": 123.94570530133974,
+      "y": 667.8800560246931,
+      "support_fraction": 0.14814814814814814
+    },
+    {
+      "slice_index": 499,
+      "strut_id": 13884,
+      "classification": "missing",
+      "x": 158.34298668513145,
+      "y": 701.9290942798543,
+      "support_fraction": 0.14814814814814814
+    },
+    {
+      "slice_index": 499,
+      "strut_id": 13857,
+      "classification": "disconnected",
+      "x": 124.11980598450847,
+      "y": 702.1031171149564,
+      "support_fraction": 0.18518518518518517
+    },
+    {
+      "slice_index": 499,
+      "strut_id": 12951,
+      "classification": "disconnected",
+      "x": 717.2552787098806,
+      "y": 341.0519271911988,
+      "support_fraction": 0.5185185185185185
+    },
+    {
+      "slice_index": 563,
+      "strut_id": 12286,
+      "classification": "disconnected",
+      "x": 651.5232003223443,
+      "y": 108.5675848368689,
+      "support_fraction": 0.3333333333333333
+    },
+    {
+      "slice_index": 563,
+      "strut_id": 12973,
+      "classification": "disconnected",
+      "x": 731.5288384892654,
+      "y": 310.8791110276983,
+      "support_fraction": 0.5925925925925926
+    },
+    {
+      "slice_index": 619,
+      "strut_id": 14297,
+      "classification": "disconnected",
+      "x": 668.6077019853624,
+      "y": 112.58985545576749,
+      "support_fraction": 0.2962962962962963
+    },
+    {
+      "slice_index": 677,
+      "strut_id": 16820,
+      "classification": "disconnected",
+      "x": 550.5855618449323,
+      "y": 209.4368878727571,
+      "support_fraction": 0.2962962962962963
+    },
+    {
+      "slice_index": 677,
+      "strut_id": 17007,
+      "classification": "disconnected",
+      "x": 336.72787489859763,
+      "y": 347.4237685301635,
+      "support_fraction": 0.2962962962962963
+    },
+    {
+      "slice_index": 677,
+      "strut_id": 18200,
+      "classification": "disconnected",
+      "x": 121.45634037285782,
+      "y": 724.9854631913437,
+      "support_fraction": 0.2962962962962963
+    },
+    {
+      "slice_index": 677,
+      "strut_id": 17855,
+      "classification": "disconnected",
+      "x": 574.6676384300554,
+      "y": 544.9796506799702,
+      "support_fraction": 0.3333333333333333
+    }
+  ],
+  "warning": "Graph-supported candidates require expert confirmation; unmarked regions are not guaranteed defect-free."
+}

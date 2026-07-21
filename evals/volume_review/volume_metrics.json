@@ -1,0 +1,228 @@
+{
+  "raw_tif": "data\\9x9x9_octet_lattice\\9x9x9_octet_lattice.tif",
+  "mask_tif": "data\\9x9x9_octet_lattice\\segmentation\\segmented_mask.tif",
+  "shape": [
+    761,
+    815,
+    837
+  ],
+  "sample_strategy": "uniform axis-0 coverage plus required slice 380",
+  "sampled_slice_count": 21,
+  "sampled_indices": [
+    0,
+    38,
+    76,
+    114,
+    152,
+    190,
+    228,
+    266,
+    304,
+    342,
+    380,
+    418,
+    456,
+    494,
+    532,
+    570,
+    608,
+    646,
+    684,
+    722,
+    760
+  ],
+  "aggregate": {
+    "foreground_fraction_min": 0.045976354347618945,
+    "foreground_fraction_median": 0.06104477721338992,
+    "foreground_fraction_max": 0.7635537377868666,
+    "connected_components_min": 2,
+    "connected_components_median": 199.0,
+    "connected_components_max": 1092,
+    "occupancy_outlier_slices": [
+      0,
+      38,
+      228,
+      266,
+      304,
+      342,
+      760
+    ]
+  },
+  "slices": [
+    {
+      "slice_index": 0,
+      "foreground_fraction": 0.7635537377868666,
+      "connected_components": 88,
+      "largest_component_fraction": 0.9996371399718159,
+      "small_component_fraction": 0.00036286002818404874,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 38,
+      "foreground_fraction": 0.5239425057354999,
+      "connected_components": 601,
+      "largest_component_fraction": 0.9500629529112224,
+      "small_component_fraction": 0.004938306147002042,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 76,
+      "foreground_fraction": 0.07208039228621062,
+      "connected_components": 195,
+      "largest_component_fraction": 0.007646939190563352,
+      "small_component_fraction": 0.0028879398006914784,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 114,
+      "foreground_fraction": 0.05849990104888185,
+      "connected_components": 182,
+      "largest_component_fraction": 0.0073171954092116475,
+      "small_component_fraction": 0.0030070666065253344,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 152,
+      "foreground_fraction": 0.0533500450777316,
+      "connected_components": 193,
+      "largest_component_fraction": 0.007364053526777128,
+      "small_component_fraction": 0.00258291429670541,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 190,
+      "foreground_fraction": 0.07217567854813056,
+      "connected_components": 242,
+      "largest_component_fraction": 0.3691073423377679,
+      "small_component_fraction": 0.01708134457195085,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 228,
+      "foreground_fraction": 0.11709655430217472,
+      "connected_components": 160,
+      "largest_component_fraction": 0.8811813014847643,
+      "small_component_fraction": 0.00925160870327249,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 266,
+      "foreground_fraction": 0.15285675542948451,
+      "connected_components": 2,
+      "largest_component_fraction": 0.9982641552861746,
+      "small_component_fraction": 0.0,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 304,
+      "foreground_fraction": 0.14806312348366574,
+      "connected_components": 2,
+      "largest_component_fraction": 0.9996930753846458,
+      "small_component_fraction": 0.0,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 342,
+      "foreground_fraction": 0.10783179775857393,
+      "connected_components": 199,
+      "largest_component_fraction": 0.7823214334266837,
+      "small_component_fraction": 0.011596291361918486,
+      "occupancy_outlier": true
+    },
+    {
+      "slice_index": 380,
+      "foreground_fraction": 0.06104477721338992,
+      "connected_components": 259,
+      "largest_component_fraction": 0.27959752173286584,
+      "small_component_fraction": 0.01724220738677297,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 418,
+      "foreground_fraction": 0.05095469504731329,
+      "connected_components": 187,
+      "largest_component_fraction": 0.01613970482464973,
+      "small_component_fraction": 0.003193417532149947,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 456,
+      "foreground_fraction": 0.053092039199302214,
+      "connected_components": 183,
+      "largest_component_fraction": 0.007206560455034928,
+      "small_component_fraction": 0.0018499599635530275,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 494,
+      "foreground_fraction": 0.05489368252083471,
+      "connected_components": 306,
+      "largest_component_fraction": 0.007691075148213427,
+      "small_component_fraction": 0.0034716658655130055,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 532,
+      "foreground_fraction": 0.04992560341857789,
+      "connected_components": 509,
+      "largest_component_fraction": 0.008133423378453769,
+      "small_component_fraction": 0.0031124291628740054,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 570,
+      "foreground_fraction": 0.047584493260329395,
+      "connected_components": 658,
+      "largest_component_fraction": 0.00514479359211337,
+      "small_component_fraction": 0.005545286506469501,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 608,
+      "foreground_fraction": 0.045976354347618945,
+      "connected_components": 664,
+      "largest_component_fraction": 0.003220355195612665,
+      "small_component_fraction": 0.0012753881962822434,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 646,
+      "foreground_fraction": 0.04672838284554097,
+      "connected_components": 664,
+      "largest_component_fraction": 0.0032626427406199023,
+      "small_component_fraction": 0.00018822938888191743,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 684,
+      "foreground_fraction": 0.04785569262117847,
+      "connected_components": 663,
+      "largest_component_fraction": 0.0032164190534538215,
+      "small_component_fraction": 0.00030632562413845916,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 722,
+      "foreground_fraction": 0.08585438793236141,
+      "connected_components": 1092,
+      "largest_component_fraction": 0.03496909469658163,
+      "small_component_fraction": 0.03150291978280914,
+      "occupancy_outlier": false
+    },
+    {
+      "slice_index": 760,
+      "foreground_fraction": 0.7570039067367387,
+      "connected_components": 108,
+      "largest_component_fraction": 0.9995313655851927,
+      "small_component_fraction": 0.0004686344148072983,
+      "occupancy_outlier": true
+    }
+  ],
+  "limitations": [
+    "Only slice 380 has a supplied rendered ground-truth image; full-volume Dice/IoU cannot be computed without pixel-aligned masks for every slice.",
+    "Contact-sheet inspection is sampled and should be supplemented with exact metrics or more slices when a suspicious region is found."
+  ],
+  "raw_contact_sheet": "evals\\volume_review\\raw_contact_sheet.png",
+  "mask_contact_sheet": "evals\\volume_review\\mask_contact_sheet.png",
+  "annotated_issue_contact_sheet": "evals\\volume_review\\annotated_issue_contact_sheet.png"
+}
