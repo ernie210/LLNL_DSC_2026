@@ -2,13 +2,8 @@
 
 import argparse
 import json
-import math
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 import tifffile
 from skimage.filters import threshold_otsu
@@ -63,36 +58,6 @@ def classify(support: np.ndarray) -> tuple[str, float, tuple[int, int]]:
     return "supported", 1.0 - fraction, (start + 2, end + 2)
 
 
-def save_gallery(raw, defects, output_path: Path) -> None:
-    selected = defects[:20]
-    columns, rows = 4, math.ceil(len(selected) / 4)
-    fig, axes = plt.subplots(rows, columns, figsize=(16, 4 * rows))
-    for axis, defect in zip(np.ravel(axes), selected):
-        points = np.asarray(defect["sample_points_xyz"])
-        worst = (defect["unsupported_run"][0] + defect["unsupported_run"][1]) // 2
-        worst = int(np.clip(worst, 0, len(points) - 1))
-        x, y, z = points[worst]
-        z_index = int(np.clip(round(z), 0, raw.shape[0] - 1))
-        half = 48
-        x0, x1 = max(0, int(x) - half), min(raw.shape[2], int(x) + half)
-        y0, y1 = max(0, int(y) - half), min(raw.shape[1], int(y) + half)
-        image = np.asarray(raw[z_index, y0:y1, x0:x1])
-        lo, hi = np.percentile(image, (2, 99.7))
-        axis.imshow(image, cmap="gray", vmin=lo, vmax=hi, origin="upper")
-        # Project the expected design centerline into the selected CT slice.
-        near = np.abs(points[:, 2] - z_index) <= 3
-        axis.plot(points[:, 0] - x0, points[:, 1] - y0, "--", color="yellow", lw=1, alpha=0.7)
-        axis.scatter(points[near, 0] - x0, points[near, 1] - y0, s=9, c="red")
-        axis.set_title(f"strut {defect['strut_id']} — {defect['classification']}\nslice {z_index}, support {defect['support_fraction']:.0%}")
-        axis.axis("off")
-    for axis in np.ravel(axes)[len(selected) :]:
-        axis.axis("off")
-    fig.suptitle("Top graph-supported structural defect candidates\nyellow = expected strut; red = unsupported portion near this slice")
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(output_path, dpi=160, bbox_inches="tight")
-    plt.close(fig)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("raw_tif", type=Path)
@@ -137,8 +102,6 @@ def main() -> None:
     priority = {"missing": 0, "cut_short": 1, "disconnected": 2}
     defects.sort(key=lambda item: (priority[item["classification"]], -item["severity"]))
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    gallery = args.output_dir / "structural_defect_gallery.png"
-    save_gallery(raw, defects, gallery)
     summary = {
         "method": "registered-design centerline support in raw CT",
         "coordinate_mapping": "JSON (x,y,z) to TIFF [z,y,x]",
@@ -152,7 +115,6 @@ def main() -> None:
         "material_threshold_source": "explicit visible-material threshold" if args.material_threshold is not None else "evidence Otsu threshold",
         "classification_counts": counts,
         "warning": "These are design-referenced defect candidates. Registration error and CT artifacts still require expert confirmation.",
-        "gallery": str(gallery),
         "defects": defects,
     }
     (args.output_dir / "structural_defects.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")

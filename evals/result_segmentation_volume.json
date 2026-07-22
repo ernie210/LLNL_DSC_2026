@@ -1,6 +1,0 @@
-{
-  "reasoning": "The end faces at slices 0 and 760 and the strong central lattice at 266 and 304 are captured well, and slice 380 closely agrees with the supplied ground truth. However, coherent low-density struts visible in the raw CT are repeatedly reduced to isolated junctions or disconnected fragments across multiple separated regions, especially slices 76-152 and 418-684. Transitional slices 190, 228, 342, and 380 also contain partial connectivity loss, while slices 38 and 722 show substantial threshold-related extra material and speckle. Because recurring omissions and connectivity failures affect multiple separated stack regions and disrupt the global lattice topology, the mandatory score cap of 2 applies.",
-  "score": 2,
-  "slices_with_concerns": [38, 76, 114, 152, 190, 228, 342, 380, 418, 456, 494, 532, 570, 608, 646, 684, 722],
-  "limitations": "Only slice 380 has supplied ground truth. Some faint struts are low-contrast, but their coherent diagonal continuation in the raw CT makes them more consistent with real lattice material than background noise. Quantitative overlap requires pixel-aligned ground-truth masks for the complete volume."
-}

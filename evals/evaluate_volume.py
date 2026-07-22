@@ -11,10 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import tifffile
-from matplotlib.lines import Line2D
-from skimage.filters import threshold_otsu
-from skimage.measure import find_contours, label
-from skimage.morphology import remove_small_objects
+from skimage.measure import label
 
 
 class TiffPages:
@@ -82,68 +79,6 @@ def save_sheet(volume, indices, path: Path, mask: bool) -> None:
     plt.close(fig)
 
 
-def save_annotated_sheet(raw, mask, indices, concern_slices, path: Path) -> list[dict]:
-    """Overlay reproducible candidate-error regions on matched raw slices."""
-    columns = 4
-    rows = math.ceil(len(indices) / columns)
-    fig, axes = plt.subplots(rows, columns, figsize=(18, 4.5 * rows))
-    issue_records = []
-    for axis, index in zip(np.ravel(axes), indices):
-        image = np.asarray(raw[index])
-        mask_slice = np.asarray(mask[index]) > 0
-        local_threshold = float(threshold_otsu(image))
-        # A slightly lower local threshold preserves faint, coherent material as
-        # a review candidate. These regions are prompts for inspection, not GT.
-        candidate_material = image >= local_threshold * 0.92
-        missed = remove_small_objects(candidate_material & ~mask_slice, max_size=19)
-        possible_extra = remove_small_objects(mask_slice & (image < local_threshold), max_size=19)
-        lo, hi = np.percentile(image, (2, 99.5))
-        axis.imshow(image, cmap="gray", vmin=lo, vmax=hi)
-        for contour in find_contours(mask_slice, 0.5):
-            axis.plot(contour[:, 1], contour[:, 0], color="lime", linewidth=0.35, alpha=0.65)
-        for contour in find_contours(missed, 0.5):
-            axis.plot(contour[:, 1], contour[:, 0], color="red", linewidth=1.0)
-        for contour in find_contours(possible_extra, 0.5):
-            axis.plot(contour[:, 1], contour[:, 0], color="cyan", linewidth=1.0)
-        missed_labels = label(missed, connectivity=2)
-        extra_labels = label(possible_extra, connectivity=2)
-        record = {
-            "slice_index": index,
-            "llm_flagged": index in concern_slices,
-            "local_otsu_threshold": local_threshold,
-            "candidate_missed_regions": int(missed_labels.max()),
-            "candidate_missed_pixels": int(missed.sum()),
-            "possible_extra_regions": int(extra_labels.max()),
-            "possible_extra_pixels": int(possible_extra.sum()),
-        }
-        issue_records.append(record)
-        flag = "REVIEW" if record["llm_flagged"] else "sampled"
-        axis.set_title(
-            f"slice {index} — {flag}\n"
-            f"red missed candidates: {record['candidate_missed_regions']} | "
-            f"cyan extra candidates: {record['possible_extra_regions']}",
-            color="darkred" if record["llm_flagged"] else "black",
-            fontsize=9,
-        )
-        axis.axis("off")
-    for axis in np.ravel(axes)[len(indices):]:
-        axis.axis("off")
-    legend = [
-        Line2D([0], [0], color="lime", lw=2, label="current segmentation boundary"),
-        Line2D([0], [0], color="red", lw=2, label="plausible missed low-density material"),
-        Line2D([0], [0], color="cyan", lw=2, label="possible over-segmentation"),
-    ]
-    fig.legend(handles=legend, loc="lower center", ncol=3, frameon=True)
-    fig.suptitle(
-        "Annotated volume review — colored regions are screening candidates, not ground truth",
-        fontsize=15,
-    )
-    fig.tight_layout(rect=(0, 0.035, 1, 0.975))
-    fig.savefig(path, dpi=150, bbox_inches="tight")
-    plt.close(fig)
-    return issue_records
-
-
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("raw_tif", type=Path)
@@ -152,7 +87,6 @@ def main() -> None:
     parser.add_argument("--sampling", choices=("random", "uniform"), default="random")
     parser.add_argument("--seed", type=int, help="Repeat an exact random sample pool")
     parser.add_argument("--output-dir", type=Path, default=Path("evals/volume_review"))
-    parser.add_argument("--evaluation-json", type=Path)
     args = parser.parse_args()
     if args.samples < 5:
         raise ValueError("At least five stack samples are required")
@@ -172,18 +106,8 @@ def main() -> None:
     output.mkdir(parents=True, exist_ok=True)
     raw_sheet = output / "raw_contact_sheet.png"
     mask_sheet = output / "mask_contact_sheet.png"
-    annotated_sheet = output / "annotated_issue_contact_sheet.png"
     save_sheet(raw, indices, raw_sheet, mask=False)
     save_sheet(mask, indices, mask_sheet, mask=True)
-    concern_slices = set()
-    if args.evaluation_json and args.evaluation_json.exists():
-        evaluation = json.loads(args.evaluation_json.read_text(encoding="utf-8"))
-        concern_slices = set(evaluation.get("slices_with_concerns", []))
-    issue_records = save_annotated_sheet(raw, mask, indices, concern_slices, annotated_sheet)
-    (output / "annotated_issues.json").write_text(
-        json.dumps({"method": "local Otsu screening with 8% lower faint-material threshold and 20-pixel minimum regions", "warning": "Candidate outlines are not ground-truth defect labels.", "slices": issue_records}, indent=2),
-        encoding="utf-8",
-    )
     summary = {
         "raw_tif": str(args.raw_tif),
         "mask_tif": str(args.mask_tif),
@@ -208,7 +132,6 @@ def main() -> None:
         ],
         "raw_contact_sheet": str(raw_sheet),
         "mask_contact_sheet": str(mask_sheet),
-        "annotated_issue_contact_sheet": str(annotated_sheet),
     }
     (output / "volume_metrics.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
