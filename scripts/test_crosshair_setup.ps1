@@ -16,7 +16,11 @@ $Expected = @(
     "reports\part2_visual_reasoner\crosshair_data\segmentation_points.parquet",
     "reports\part2_visual_reasoner\crosshair_data\skeleton_points.parquet",
     "reports\part2_visual_reasoner\crosshair_data\reviewed_missing.parquet",
-    "reports\part2_visual_reasoner\crosshair_data\reviewed_disconnected.parquet"
+    "reports\part2_visual_reasoner\crosshair_data\reviewed_disconnected.parquet",
+    "reports\part2_visual_reasoner\crosshair_data\reviewed_cut_short.parquet",
+    "reports\part2_visual_reasoner\crosshair_data\reviewed_intermittent.parquet",
+    "reports\part2_visual_reasoner\crosshair_data\reviewed_low_density.parquet",
+    "reports\part2_visual_reasoner\crosshair_data\reviewed_thin.parquet"
 )
 foreach ($RelativePath in $Expected) {
     $Path = Join-Path $RepositoryRoot $RelativePath
@@ -24,4 +28,3 @@ foreach ($RelativePath in $Expected) {
 }
 
 Write-Host "Crosshair package and Visual Reasoner datasets: OK"
-

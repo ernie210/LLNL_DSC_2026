@@ -22,9 +22,13 @@ def representative_point(defect: dict) -> np.ndarray:
     return points[index]
 
 
+def display_class(defect: dict) -> str:
+    return defect.get("enhanced_classification", defect["classification"])
+
+
 def select_slices(defects: list[dict], panel_count: int, focus_slices: list[int]) -> tuple[list[int], dict[int, list[dict]]]:
     """Choose spatially distributed slices and a few severe defects per panel."""
-    priority = {"missing": 0, "cut_short": 1, "disconnected": 2}
+    priority = {"missing": 0, "cut_short": 1, "disconnected": 2, "intermittent": 3, "low_density": 4, "thin": 5, "uncertain": 6, "supported": 7}
     all_points = np.array([representative_point(item) for item in defects])
     lower = all_points.min(axis=0) + 0.05 * np.ptp(all_points, axis=0)
     upper = all_points.max(axis=0) - 0.05 * np.ptp(all_points, axis=0)
@@ -35,7 +39,9 @@ def select_slices(defects: list[dict], panel_count: int, focus_slices: list[int]
         for item in defects
         if np.all(representative_point(item) >= lower) and np.all(representative_point(item) <= upper)
     ]
-    candidates.sort(key=lambda item: (priority[item["classification"]], -item["severity"]))
+    if not candidates:
+        candidates = defects
+    candidates.sort(key=lambda item: (priority[display_class(item)], -item.get("enhanced_severity", item["severity"])))
     by_slice = defaultdict(list)
     for defect in candidates:
         x, y, z = representative_point(defect)
@@ -65,7 +71,7 @@ def select_slices(defects: list[dict], panel_count: int, focus_slices: list[int]
         nearby = []
         for neighbor in range(slice_index - 2, slice_index + 3):
             nearby.extend(by_slice.get(neighbor, []))
-        nearby.sort(key=lambda item: (priority[item["classification"]], -item["severity"]))
+        nearby.sort(key=lambda item: (priority[display_class(item)], -item.get("enhanced_severity", item["severity"])))
         # Deduplicate close labels so a single absent intersection remains readable.
         retained = []
         for defect in nearby:
@@ -85,10 +91,16 @@ def main() -> None:
     parser.add_argument("output_png", type=Path)
     parser.add_argument("--panels", type=int, default=12)
     parser.add_argument("--focus-slices", type=int, nargs="*", default=[])
+    parser.add_argument("--classes", nargs="*", choices=["missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain"])
     args = parser.parse_args()
     raw = tifffile.memmap(args.raw_tif)
     results = json.loads(args.structural_json.read_text(encoding="utf-8"))
-    selected, panel_defects = select_slices(results["defects"], args.panels, args.focus_slices)
+    defects = results["defects"]
+    if args.classes:
+        defects = [item for item in defects if display_class(item) in args.classes]
+    if not defects:
+        raise ValueError("No structural candidates match the requested classes")
+    selected, panel_defects = select_slices(defects, args.panels, args.focus_slices)
     columns = 3
     rows = math.ceil(len(selected) / columns)
     fig, axes = plt.subplots(rows, columns, figsize=(18, 6 * rows))
@@ -102,7 +114,7 @@ def main() -> None:
             x, y, _ = defect["representative_xyz"]
             axis.add_patch(Circle((x, y), radius=14, fill=False, edgecolor="red", linewidth=2.2))
             axis.annotate(
-                f"{label_index}: {defect['classification']} #{defect['strut_id']}",
+                f"{label_index}: {display_class(defect)} #{defect['strut_id']}",
                 xy=(x, y),
                 xytext=(12, 14 + 13 * ((label_index - 1) % 3)),
                 textcoords="offset points",
@@ -111,18 +123,31 @@ def main() -> None:
                 bbox={"boxstyle": "round,pad=0.2", "facecolor": "darkred", "alpha": 0.82, "edgecolor": "white"},
                 arrowprops={"arrowstyle": "->", "color": "red", "lw": 1.2},
             )
-            annotations.append({"slice_index": slice_index, "strut_id": defect["strut_id"], "classification": defect["classification"], "x": x, "y": y, "support_fraction": defect["support_fraction"]})
+            annotations.append({
+                "slice_index": slice_index,
+                "strut_id": defect["strut_id"],
+                "classification": defect["classification"],
+                "enhanced_classification": display_class(defect),
+                "secondary_flags": defect.get("secondary_flags", []),
+                "x": x,
+                "y": y,
+                "support_fraction": defect["support_fraction"],
+                "density_ratio": defect.get("density", {}).get("ratio_to_healthy"),
+                "thickness_ratio": defect.get("thickness", {}).get("ratio_to_healthy"),
+                "gap_count": defect.get("gap_count"),
+            })
         axis.set_title(f"Full lattice — axis-0 slice {slice_index}\n{len(shown)} high-priority structural candidates")
         axis.axis("off")
     for axis in np.ravel(axes)[len(selected) :]:
         axis.axis("off")
-    fig.suptitle("Full-lattice structural defect review\nred circles identify registered struts with missing, cut-short, or disconnected CT support", fontsize=16)
+    class_label = ", ".join(args.classes) if args.classes else "all enhanced classes"
+    fig.suptitle(f"Full-lattice structural defect review — {class_label}\nred circles identify registered struts requiring raw-CT confirmation", fontsize=16)
     fig.tight_layout(rect=(0, 0, 1, 0.965))
     args.output_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(args.output_png, dpi=170, bbox_inches="tight")
     plt.close(fig)
     sidecar = args.output_png.with_suffix(".json")
-    sidecar.write_text(json.dumps({"selected_slices": selected, "annotations": annotations, "warning": "Graph-supported candidates require expert confirmation; unmarked regions are not guaranteed defect-free."}, indent=2), encoding="utf-8")
+    sidecar.write_text(json.dumps({"selected_slices": selected, "classes": args.classes, "annotations": annotations, "warning": "Graph-supported candidates require expert confirmation; unmarked regions are not guaranteed defect-free."}, indent=2), encoding="utf-8")
 
 
 if __name__ == "__main__":

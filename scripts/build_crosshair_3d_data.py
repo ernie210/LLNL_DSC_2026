@@ -14,8 +14,10 @@ REPORT = ROOT / "reports" / "part2_visual_reasoner"
 OUT = REPORT / "crosshair_data"
 GRAPH = ROOT / "data" / "missing_struts" / "registered_jsons" / "210127_Brian_Tran_strut_lattices_0point5dash1 1 Slices.json"
 REVIEW = ROOT / "evals" / "structural_review" / "full_lattice_defect_sheet.json"
+ENHANCED_REVIEWS = ROOT / "evals" / "structural_review" / "enhanced_sheets"
 STRUCTURAL = ROOT / "evals" / "structural_review" / "structural_defects.json"
 DOWNSAMPLE = 6.0
+CLASSES = ("missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain")
 
 
 def sample_points(path: Path, limit: int, seed: int) -> pd.DataFrame:
@@ -38,7 +40,7 @@ def segment_frame(segments: list[tuple[np.ndarray, np.ndarray, str]]) -> pd.Data
                 {"x": np.nan, "y": np.nan, "z": np.nan, "label": label},
             ]
         )
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows, columns=["x", "y", "z", "label"])
 
 
 def main() -> None:
@@ -58,18 +60,27 @@ def main() -> None:
         all_segments.append((junctions[int(s["junction0"])], junctions[int(s["junction1"])], f"Expected strut {sid}"))
     segment_frame(all_segments).to_parquet(OUT / "expected_design.parquet", index=False)
 
-    reviewed = json.loads(REVIEW.read_text())["annotations"]
+    reviewed = json.loads(REVIEW.read_text())["annotations"] if REVIEW.exists() else []
+    if ENHANCED_REVIEWS.exists():
+        for review_path in sorted(ENHANCED_REVIEWS.glob("*_review.json")):
+            reviewed.extend(json.loads(review_path.read_text())["annotations"])
+    reviewed_by_id = {int(item["strut_id"]): item for item in reviewed}
+    reviewed = list(reviewed_by_id.values())
     defect_lookup = {int(d["strut_id"]): d for d in json.loads(STRUCTURAL.read_text())["defects"]}
-    grouped: dict[str, list[tuple[np.ndarray, np.ndarray, str]]] = {"missing": [], "disconnected": [], "cut_short": []}
+    grouped: dict[str, list[tuple[np.ndarray, np.ndarray, str]]] = {name: [] for name in CLASSES}
     for annotation in reviewed:
         sid = int(annotation["strut_id"])
         defect = defect_lookup[sid]
         points = np.asarray(defect["sample_points_xyz"], dtype=float) / DOWNSAMPLE
+        classification = defect.get("enhanced_classification", annotation.get("enhanced_classification", annotation["classification"]))
+        density_ratio = defect.get("density", {}).get("ratio_to_healthy")
+        thickness_ratio = defect.get("thickness", {}).get("ratio_to_healthy")
         label = (
-            f"Strut {sid} | {annotation['classification']} | "
-            f"slice {annotation['slice_index']} | support {annotation['support_fraction']:.1%}"
+            f"Strut {sid} | {classification} | slice {annotation['slice_index']} | "
+            f"support {defect['support_fraction']:.1%} | density {density_ratio:.2f}x | "
+            f"thickness {thickness_ratio:.2f}x | gaps {defect.get('gap_count', 0)}"
         )
-        grouped[annotation["classification"]].append((points[0], points[-1], label))
+        grouped[classification].append((points[0], points[-1], label))
     for classification, segments in grouped.items():
         segment_frame(segments).to_parquet(OUT / f"reviewed_{classification}.parquet", index=False)
 

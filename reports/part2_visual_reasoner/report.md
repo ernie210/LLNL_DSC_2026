@@ -17,6 +17,9 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 | Missing candidates | 481 |
 | Disconnected candidates | 464 |
 | Cut-short candidates | 66 |
+| Intermittent candidates | 167 |
+| Low-density candidates | 261 |
+| Thin candidates | 516 |
 
 ## Comparative 3D evidence
 
@@ -26,23 +29,12 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 
 ![Registered 3D defect map](registered_defect_map_3d.png)
 
-## Visual-reasoning findings
-
-The visual-reasoning agent retained 41 reviewed candidates: 36 disconnected and 5 missing. The highest-confidence missing-strut candidates are:
-
-| Slice | Strut IDs | Evidence |
-| --- | --- | --- |
-| 404 | 9778, 10003 | Registered-design expectation plus localized absence in the raw full-lattice slice |
-| 499 | 13638, 13663, 13884 | Compact missing-strut cluster visible in the raw full-lattice slice and localized in the 3D defect map |
-
-Slice 499 also contains disconnected candidate 13857, producing a mixed local cluster of three missing and one disconnected candidate. Reviewed candidates span slices 87 through 677, so they are not confined to one depth layer. The complete structured reasoning trace is in [visual_findings.json](visual_findings.json).
-
 ## Interpretation protocol
 
 1. Use raw CT planes to confirm faint physical material before calling a strut absent.
 2. Use the segmentation surface to locate holes and material selected by the threshold.
 3. Use the skeleton/design overlay to test centerline and junction connectivity.
-4. Use registered red, magenta, and orange segments as candidates: red is missing, magenta is cut short, and orange is disconnected.
+4. Use registered colored segments as candidates: red is missing, magenta is cut short, orange is disconnected, cyan is intermittent, purple is low density, yellow is thin, and gray is uncertain.
 5. Confirm important candidates in the maintained full-lattice 2D sheet before reporting them as defects.
 
 ## Limitations

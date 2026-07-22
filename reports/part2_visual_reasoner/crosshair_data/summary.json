@@ -1,9 +1,13 @@
 {
   "expected_struts": 18468,
-  "reviewed_annotations": 41,
+  "reviewed_annotations": 226,
   "reviewed_counts": {
-    "missing": 5,
-    "disconnected": 36,
-    "cut_short": 0
+    "missing": 19,
+    "cut_short": 23,
+    "disconnected": 57,
+    "intermittent": 34,
+    "low_density": 38,
+    "thin": 55,
+    "uncertain": 0
   }
 }
