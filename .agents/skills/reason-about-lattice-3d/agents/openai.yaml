@@ -1,0 +1,4 @@
+interface:
+  display_name: "3D Lattice Visual Reasoner"
+  short_description: "Compare raw, segmented, skeleton, and design volumes"
+  default_prompt: "Build a 3D visual-reasoning report for the provided lattice TIFF and registered design graph."

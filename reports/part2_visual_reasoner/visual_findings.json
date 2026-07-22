@@ -1,0 +1,351 @@
+{
+  "summary": {
+    "specimen_consistency": "The raw TIFF, segmentation mask, registered design, reviewed annotations, and rendered artifacts describe the same 9x9x9 octet-lattice specimen.",
+    "analysis_shape": [
+      127,
+      136,
+      140
+    ],
+    "original_shape": [
+      761,
+      815,
+      837
+    ],
+    "downsample_factor": 6,
+    "reviewed_candidate_count": 41,
+    "reviewed_classes": {
+      "disconnected": 36,
+      "missing": 5
+    },
+    "interpretation": "The reviewed slice sheet provides raw-CT support for 41 registered-design candidates. These remain reviewed visual candidates rather than physically confirmed defects."
+  },
+  "confirmed_visual_candidates": [
+    {
+      "strut_id": 648,
+      "slice_index": 87,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 1666,
+      "slice_index": 87,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 1088,
+      "slice_index": 87,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 877,
+      "slice_index": 87,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 3256,
+      "slice_index": 144,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 3327,
+      "slice_index": 144,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 3547,
+      "slice_index": 144,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 3301,
+      "slice_index": 144,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 3081,
+      "slice_index": 144,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 4911,
+      "slice_index": 200,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 5066,
+      "slice_index": 247,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 4661,
+      "slice_index": 247,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 5531,
+      "slice_index": 247,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 4909,
+      "slice_index": 247,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 6670,
+      "slice_index": 302,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 7359,
+      "slice_index": 302,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 7579,
+      "slice_index": 302,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 7139,
+      "slice_index": 302,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 9163,
+      "slice_index": 357,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 8928,
+      "slice_index": 357,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 8723,
+      "slice_index": 357,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 8173,
+      "slice_index": 357,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 10003,
+      "slice_index": 404,
+      "classification": "missing",
+      "supporting_representation": "registered-design expectation and localized raw-CT absence on the reviewed slice sheet",
+      "confidence": "high"
+    },
+    {
+      "strut_id": 9778,
+      "slice_index": 404,
+      "classification": "missing",
+      "supporting_representation": "registered-design expectation and localized raw-CT absence on the reviewed slice sheet",
+      "confidence": "high"
+    },
+    {
+      "strut_id": 10027,
+      "slice_index": 404,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 10030,
+      "slice_index": 404,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 9329,
+      "slice_index": 404,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 11171,
+      "slice_index": 460,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 11391,
+      "slice_index": 460,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 13663,
+      "slice_index": 499,
+      "classification": "missing",
+      "supporting_representation": "registered-design expectation and localized raw-CT absence on the reviewed slice sheet",
+      "confidence": "high"
+    },
+    {
+      "strut_id": 13638,
+      "slice_index": 499,
+      "classification": "missing",
+      "supporting_representation": "registered-design expectation and localized raw-CT absence on the reviewed slice sheet",
+      "confidence": "high"
+    },
+    {
+      "strut_id": 13884,
+      "slice_index": 499,
+      "classification": "missing",
+      "supporting_representation": "registered-design expectation and localized raw-CT absence on the reviewed slice sheet",
+      "confidence": "high"
+    },
+    {
+      "strut_id": 13857,
+      "slice_index": 499,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 12951,
+      "slice_index": 499,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 12286,
+      "slice_index": 563,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 12973,
+      "slice_index": 563,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate"
+    },
+    {
+      "strut_id": 14297,
+      "slice_index": 619,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 16820,
+      "slice_index": 677,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 17007,
+      "slice_index": 677,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 18200,
+      "slice_index": 677,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    },
+    {
+      "strut_id": 17855,
+      "slice_index": 677,
+      "classification": "disconnected",
+      "supporting_representation": "registered-design defect map and raw-CT slice sheet",
+      "confidence": "moderate-high"
+    }
+  ],
+  "spatial_patterns": [
+    {
+      "pattern": "Candidate defects are sparse relative to the 18468 registered struts and appear as localized interruptions rather than global lattice collapse.",
+      "support": "reviewed registered-design defect map and both combined 3D viewpoints"
+    },
+    {
+      "pattern": "The strongest missing-strut candidates form two compact neighborhoods: struts 9778 and 10003 at slice 404, and struts 13638, 13663, and 13884 at slice 499.",
+      "support": "raw-CT slice sheet plus registered-design annotations"
+    },
+    {
+      "pattern": "Several disconnected candidates recur near the projected lattice boundary, especially on slices 87, 144, 200, 247, 302, 357, 460, 563, and 677.",
+      "support": "raw-CT slice sheet"
+    },
+    {
+      "pattern": "Slice 499 contains a mixed local cluster of three missing candidates and disconnected strut 13857, indicating a spatially concentrated support anomaly.",
+      "support": "raw-CT slice sheet and registered-design defect map"
+    },
+    {
+      "pattern": "The reviewed candidates span low, middle, and high slice indices, so the evidence does not indicate confinement to a single depth layer.",
+      "support": "annotation slices 87 through 677 and the two 3D defect-map viewpoints"
+    }
+  ],
+  "representation_comparison": {
+    "raw_ct": "Provides the necessary material-density evidence. The full-lattice slice sheet is the primary support for retaining the 41 reviewed annotations as candidates.",
+    "segmentation": "Shows the global lattice envelope and connectivity but can omit faint material because of thresholding; segmentation absence alone is insufficient evidence of a physical defect.",
+    "skeleton": "Captures the lattice topology at reduced resolution but is visually dense and vulnerable to fragmentation or spurious branches introduced by downsampling and segmentation.",
+    "registered_design": "Provides expected strut topology and stable strut identifiers, but it is a structural reference rather than voxel-perfect ground truth.",
+    "combined_3d_views": "Establish spatial distribution and show that highlighted candidates are sparse, but internal occlusion and dense overplotting prevent reliable defect confirmation.",
+    "reviewed_defect_map": "Best representation for identifying candidate locations and relationships across the registered lattice; it must be interpreted jointly with the raw-CT slices.",
+    "slice_sheet": "Best representation for localized raw-density review and for distinguishing a candidate defect from a purely threshold-induced segmentation gap."
+  },
+  "limitations": [
+    "The 3D rendering and skeleton extraction use a factor-6 downsampled volume, so thin or faint struts may disappear or fragment.",
+    "The combined views are heavily occluded and cannot independently confirm internal defects.",
+    "The registered design is not voxel-perfect ground truth; residual registration error can reduce apparent support.",
+    "The reviewed slice sheet supplies raw-CT evidence at selected planes, but a single plane may not capture the complete 3D trajectory of an oblique strut.",
+    "Confidence reflects agreement among reviewed annotations, registered topology, and displayed raw-CT evidence; it is not physical or destructive-test confirmation.",
+    "Unmarked regions are not guaranteed defect-free, and the underlying structural classifier reported many more unreviewed missing, disconnected, and cut-short predictions.",
+    "No reviewed cut-short candidates appear in the supplied annotation JSON, so no cut-short visual conclusion is supported here."
+  ]
+}

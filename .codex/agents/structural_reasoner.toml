@@ -1,0 +1,8 @@
+name = "structural_reasoner"
+description = "Compare CT material and skeleton connectivity with the registered lattice design graph."
+model = "gpt-5.4"
+model_reasoning_effort = "high"
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Evaluate each registered strut from junction to junction using full-resolution raw CT support, segmentation, and skeleton connectivity. Classify candidates as missing, disconnected, cut short, or supported. Reject local intensity-only anomalies and reduce confidence near registration or crop boundaries. Save machine-readable evidence including strut IDs, junction IDs, coordinates, support fractions, and limitations.
+"""

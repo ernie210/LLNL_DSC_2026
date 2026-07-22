@@ -1,0 +1,47 @@
+{
+  "raw_tif": "data\\9x9x9_octet_lattice\\9x9x9_octet_lattice.tif",
+  "mask_tif": "data\\9x9x9_octet_lattice\\segmentation\\segmented_mask.tif",
+  "registered_json": "data\\missing_struts\\registered_jsons\\210127_Brian_Tran_strut_lattices_0point5dash1 1 Slices.json",
+  "original_shape": [
+    761,
+    815,
+    837
+  ],
+  "downsample_factor": 6,
+  "analysis_shape": [
+    127,
+    136,
+    140
+  ],
+  "raw_dtype": ">u2",
+  "raw_range": [
+    6746,
+    62228
+  ],
+  "segmentation_voxels": 312490,
+  "segmentation_fraction": 0.12923062925957784,
+  "skeleton_voxels": 93344,
+  "design_struts": 18468,
+  "displayed_high_priority_defects": 41,
+  "display_filter": "reviewed full-lattice annotations",
+  "displayed_defect_classes": {
+    "disconnected": 36,
+    "missing": 5
+  },
+  "structural_classification_counts": {
+    "missing": 481,
+    "disconnected": 464,
+    "cut_short": 66,
+    "supported": 17457
+  },
+  "limitations": [
+    "Rendering and skeleton extraction use a downsampled volume for tractable full-lattice analysis.",
+    "The registered design is a structural reference, not pixel-aligned material ground truth.",
+    "3D renders can occlude internal features; retain targeted 2D and full-lattice slice evidence."
+  ],
+  "artifacts": {
+    "comparison": "reports\\part2_visual_reasoner\\raw_segmentation_skeleton_comparison.png",
+    "combined_views": "reports\\part2_visual_reasoner\\combined_3d_views.png",
+    "defect_map": "reports\\part2_visual_reasoner\\registered_defect_map_3d.png"
+  }
+}
