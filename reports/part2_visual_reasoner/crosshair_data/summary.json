@@ -1,0 +1,9 @@
+{
+  "expected_struts": 18468,
+  "reviewed_annotations": 41,
+  "reviewed_counts": {
+    "missing": 5,
+    "disconnected": 36,
+    "cut_short": 0
+  }
+}
