@@ -9,10 +9,10 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 | Item | Value |
 | --- | --- |
 | Original CT shape | (761, 815, 837) |
-| 3D analysis shape | (127, 136, 140) |
-| Downsample factor | 6 |
-| Segmented fraction | 12.9231% |
-| Skeleton voxels | 93,344 |
+| 3D analysis shape | (153, 163, 168) |
+| Downsample factor | 5 |
+| Segmented fraction | 13.1375% |
+| Skeleton voxels | 125,783 |
 | Registered design struts | 18,468 |
 | Missing candidates | 481 |
 | Disconnected candidates | 464 |

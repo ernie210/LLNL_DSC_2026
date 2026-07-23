@@ -16,7 +16,6 @@ GRAPH = ROOT / "data" / "missing_struts" / "registered_jsons" / "210127_Brian_Tr
 REVIEW = ROOT / "evals" / "structural_review" / "full_lattice_defect_sheet.json"
 ENHANCED_REVIEWS = ROOT / "evals" / "structural_review" / "enhanced_sheets"
 STRUCTURAL = ROOT / "evals" / "structural_review" / "structural_defects.json"
-DOWNSAMPLE = 6.0
 CLASSES = ("missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain")
 
 
@@ -45,6 +44,8 @@ def segment_frame(segments: list[tuple[np.ndarray, np.ndarray, str]]) -> pd.Data
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    metrics = json.loads((REPORT / "metrics.json").read_text())
+    downsample = float(metrics["downsample_factor"])
     sample_points(REPORT / "segmentation_downsampled.npy", 30_000, 2026).to_parquet(
         OUT / "segmentation_points.parquet", index=False
     )
@@ -53,7 +54,7 @@ def main() -> None:
     )
 
     graph = json.loads(GRAPH.read_text())
-    junctions = {int(j["id"]): np.asarray(j["position"], dtype=float) / DOWNSAMPLE for j in graph["junctions"]}
+    junctions = {int(j["id"]): np.asarray(j["position"], dtype=float) / downsample for j in graph["junctions"]}
     all_segments = []
     for s in graph["struts"]:
         sid = int(s["id"])
@@ -71,7 +72,7 @@ def main() -> None:
     for annotation in reviewed:
         sid = int(annotation["strut_id"])
         defect = defect_lookup[sid]
-        points = np.asarray(defect["sample_points_xyz"], dtype=float) / DOWNSAMPLE
+        points = np.asarray(defect["sample_points_xyz"], dtype=float) / downsample
         classification = defect.get("enhanced_classification", annotation.get("enhanced_classification", annotation["classification"]))
         density_ratio = defect.get("density", {}).get("ratio_to_healthy")
         thickness_ratio = defect.get("thickness", {}).get("ratio_to_healthy")
@@ -85,6 +86,7 @@ def main() -> None:
         segment_frame(segments).to_parquet(OUT / f"reviewed_{classification}.parquet", index=False)
 
     summary = {
+        "downsample_factor": downsample,
         "expected_struts": len(all_segments),
         "reviewed_annotations": len(reviewed),
         "reviewed_counts": {name: len(items) for name, items in grouped.items()},

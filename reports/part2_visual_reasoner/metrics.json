@@ -1,5 +1,5 @@
 {
-  "raw_tif": "data\\missing_struts\\tif_stacks\\210127_Brian_Tran_strut_lattices_0point5dash1 1 Slices.tif",
+  "raw_tif": "data\\9x9x9_octet_lattice\\9x9x9_octet_lattice.tif",
   "mask_tif": "data\\9x9x9_octet_lattice\\segmentation\\segmented_mask.tif",
   "registered_json": "data\\missing_struts\\registered_jsons\\210127_Brian_Tran_strut_lattices_0point5dash1 1 Slices.json",
   "original_shape": [
@@ -7,20 +7,20 @@
     815,
     837
   ],
-  "downsample_factor": 6,
+  "downsample_factor": 5,
   "analysis_shape": [
-    127,
-    136,
-    140
+    153,
+    163,
+    168
   ],
   "raw_dtype": ">u2",
   "raw_range": [
-    6746,
-    62228
+    4019,
+    64327
   ],
-  "segmentation_voxels": 312490,
-  "segmentation_fraction": 0.12923062925957784,
-  "skeleton_voxels": 93344,
+  "segmentation_voxels": 550428,
+  "segmentation_fraction": 0.13137484032467792,
+  "skeleton_voxels": 125783,
   "design_struts": 18468,
   "displayed_high_priority_defects": 56,
   "display_filter": "reviewed full-lattice annotations",

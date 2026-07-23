@@ -46,6 +46,11 @@ Restart Codex from this repository, then ask:
 
 > Use the reason-about-lattice-3d skill to open the Part 2 results in Crosshair.
 
+The interactive model opens in a TIFF-aligned top view: image columns increase
+to the right, image rows increase downward, and TIFF page depth is the Z axis.
+After orbiting the model, use Plotly's reset-camera control to return to this
+orientation.
+
 To verify the package and rebuild the file-referenced visualization datasets:
 
 ```powershell

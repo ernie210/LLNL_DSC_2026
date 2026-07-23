@@ -1,4 +1,5 @@
 {
+  "downsample_factor": 5.0,
   "expected_struts": 18468,
   "reviewed_annotations": 226,
   "reviewed_counts": {
