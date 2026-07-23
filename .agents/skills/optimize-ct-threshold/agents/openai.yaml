@@ -1,0 +1,4 @@
+interface:
+  display_name: "CT Threshold Optimizer"
+  short_description: "Compare CT segmentation thresholds reproducibly"
+  default_prompt: "Optimize the segmentation threshold for the provided CT .npy volume and save comparison artifacts."

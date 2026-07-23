@@ -30,6 +30,35 @@ By the end of the challenge, participants should understand how to move from sta
 
 This challenge was created by Haichao Miao, Research Scientist at LLNL, miao1 (at) llnl.gov
 
+## Recreating the Crosshair Visual Reasoner
+
+Crosshair is an external visualization engine, so its source repository is not copied into this repository. The installer pins the tested Crosshair commit, builds its frontend, installs its Python server and skills, and registers the MCP server with Codex.
+
+After cloning this branch on Windows:
+
+```powershell
+git lfs pull
+python -m pip install -r requirements.txt
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_crosshair.ps1
+```
+
+Restart Codex from this repository, then ask:
+
+> Use the reason-about-lattice-3d skill to open the Part 2 results in Crosshair.
+
+The interactive model opens in a TIFF-aligned top view: image columns increase
+to the right, image rows increase downward, and TIFF page depth is the Z axis.
+After orbiting the model, use Plotly's reset-camera control to return to this
+orientation.
+
+To verify the package and rebuild the file-referenced visualization datasets:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test_crosshair_setup.ps1
+```
+
+The pinned Crosshair source is installed outside this repository at `~/.codex/vendor/project-crosshair`. This avoids a nested Git repository while keeping a fresh clone reproducible. Pass `-PythonExecutable C:\path\to\python.exe` to either script when Codex should use a specific Python environment.
+
 The "missing strut" dataset builds on the work of many contributors. Jenny Nicolino-Wang served as PI for the project. Alex Hamza originally suggested the idea, and Karl Fisher led the RUS effort, with David Stobbe performing the initial RUS work and Brian Tran later taking over analysis and paper writing. The lattice design and printing effort included work by Paul Alexander, Steve Burke, and Robert Spence, who cut the parts from the build plate.
 
 ## Challenge Description

@@ -1,0 +1,532 @@
+{
+  "selected_slices": [
+    67,
+    123,
+    181,
+    234,
+    288,
+    345,
+    402,
+    459,
+    515,
+    570,
+    628,
+    681
+  ],
+  "classes": [
+    "low_density"
+  ],
+  "annotations": [
+    {
+      "slice_index": 67,
+      "strut_id": 218,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 730.9945241267451,
+      "y": 125.22982379471222,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7372898459434509,
+      "thickness_ratio": 0.5642152684172386,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 67,
+      "strut_id": 2013,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 733.8337044984198,
+      "y": 683.3289738820829,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7366432547569275,
+      "thickness_ratio": 0.569253171310388,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 67,
+      "strut_id": 840,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 616.1800395954693,
+      "y": 325.8921043796736,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7170156836509705,
+      "thickness_ratio": 0.6637110210650473,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 67,
+      "strut_id": 400,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 615.3764979808444,
+      "y": 167.93951473230442,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7290765047073364,
+      "thickness_ratio": 0.6762962080701366,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 67,
+      "strut_id": 2004,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density"
+      ],
+      "x": 697.1654644796232,
+      "y": 720.3719873401683,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7053206562995911,
+      "thickness_ratio": 0.7409457478187217,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 67,
+      "strut_id": 1060,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density"
+      ],
+      "x": 616.5818104027818,
+      "y": 404.8683992033579,
+      "support_fraction": 1.0,
+      "density_ratio": 0.733119547367096,
+      "thickness_ratio": 0.8259996804976506,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 123,
+      "strut_id": 3752,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 693.978969620554,
+      "y": 620.5019069293976,
+      "support_fraction": 0.9259259259259259,
+      "density_ratio": 0.7464609146118164,
+      "thickness_ratio": 0.6066853907996856,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 123,
+      "strut_id": 2412,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 629.6106899674126,
+      "y": 128.5272686181575,
+      "support_fraction": 0.7777777777777778,
+      "density_ratio": 0.7196480631828308,
+      "thickness_ratio": 0.6369997726712222,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 123,
+      "strut_id": 2652,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 691.9757395543941,
+      "y": 226.94035137535326,
+      "support_fraction": 0.9259259259259259,
+      "density_ratio": 0.7454229593276978,
+      "thickness_ratio": 0.6591662006670782,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 181,
+      "strut_id": 3983,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 691.6072643169144,
+      "y": 681.2242532947521,
+      "support_fraction": 1.0,
+      "density_ratio": 0.715219259262085,
+      "thickness_ratio": 0.5839763845192774,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 181,
+      "strut_id": 2654,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 692.2175702816949,
+      "y": 283.6968496436093,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7393784523010254,
+      "thickness_ratio": 0.6066853907996856,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 181,
+      "strut_id": 2415,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 688.7948686657272,
+      "y": 128.3901895289605,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7302660942077637,
+      "thickness_ratio": 0.6943392182057206,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 234,
+      "strut_id": 5999,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 666.5540562833435,
+      "y": 681.5009501714113,
+      "support_fraction": 0.8518518518518519,
+      "density_ratio": 0.7025556564331055,
+      "thickness_ratio": 0.5534129652026946,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 234,
+      "strut_id": 4670,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 692.0407582904766,
+      "y": 257.51729739504646,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.7449805736541748,
+      "thickness_ratio": 0.6066853907996856,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 234,
+      "strut_id": 5340,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 702.4075067467109,
+      "y": 483.86550993720056,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.722726583480835,
+      "thickness_ratio": 0.666901988488775,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 288,
+      "strut_id": 7572,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 718.358673511665,
+      "y": 523.4265124447561,
+      "support_fraction": 0.8148148148148148,
+      "density_ratio": 0.6966237425804138,
+      "thickness_ratio": 0.5579868334908389,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 288,
+      "strut_id": 7352,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 717.9569027043525,
+      "y": 444.45021762107154,
+      "support_fraction": 0.7037037037037037,
+      "density_ratio": 0.7061204314231873,
+      "thickness_ratio": 0.5669161348883458,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 288,
+      "strut_id": 7324,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 637.6651278856875,
+      "y": 444.85485498098126,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.7480377554893494,
+      "thickness_ratio": 0.6762962080701366,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 345,
+      "strut_id": 8920,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 692.1114009969612,
+      "y": 289.41416197911775,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7426537871360779,
+      "thickness_ratio": 0.5977622506251968,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 402,
+      "strut_id": 8712,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 710.2799569559459,
+      "y": 247.35294013026834,
+      "support_fraction": 0.7407407407407407,
+      "density_ratio": 0.6986291408538818,
+      "thickness_ratio": 0.5534129652026946,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 402,
+      "strut_id": 9812,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 717.5496268768028,
+      "y": 642.2222294407622,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.716698169708252,
+      "thickness_ratio": 0.5839763845192774,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 402,
+      "strut_id": 9372,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 714.1156773200304,
+      "y": 484.27573219735757,
+      "support_fraction": 0.8518518518518519,
+      "density_ratio": 0.7129847407341003,
+      "thickness_ratio": 0.5921449443492812,
+      "gap_count": 2
+    },
+    {
+      "slice_index": 402,
+      "strut_id": 8492,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 709.8781861486332,
+      "y": 168.37664530658378,
+      "support_fraction": 0.8888888888888888,
+      "density_ratio": 0.7160913348197937,
+      "thickness_ratio": 0.6039909716159643,
+      "gap_count": 2
+    },
+    {
+      "slice_index": 402,
+      "strut_id": 8932,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 711.9969317343318,
+      "y": 326.3261887519708,
+      "support_fraction": 0.8888888888888888,
+      "density_ratio": 0.71785968542099,
+      "thickness_ratio": 0.6078381515927708,
+      "gap_count": 2
+    },
+    {
+      "slice_index": 459,
+      "strut_id": 10515,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 730.7039347702527,
+      "y": 131.57441737534896,
+      "support_fraction": 1.0,
+      "density_ratio": 0.7495661377906799,
+      "thickness_ratio": 0.6110501839698411,
+      "gap_count": 0
+    },
+    {
+      "slice_index": 515,
+      "strut_id": 12732,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 691.6428286977311,
+      "y": 225.3946094415882,
+      "support_fraction": 0.8888888888888888,
+      "density_ratio": 0.7403270602226257,
+      "thickness_ratio": 0.5838557282380501,
+      "gap_count": 2
+    },
+    {
+      "slice_index": 515,
+      "strut_id": 13400,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 708.557477157322,
+      "y": 445.12799815194126,
+      "support_fraction": 0.8888888888888888,
+      "density_ratio": 0.7037854194641113,
+      "thickness_ratio": 0.5921449443492812,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 515,
+      "strut_id": 12315,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 730.5172099697535,
+      "y": 104.08953449834146,
+      "support_fraction": 0.7407407407407407,
+      "density_ratio": 0.7407225966453552,
+      "thickness_ratio": 0.5931990020523846,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 515,
+      "strut_id": 13840,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 710.6762227430205,
+      "y": 603.077541597328,
+      "support_fraction": 0.8518518518518519,
+      "density_ratio": 0.7388625144958496,
+      "thickness_ratio": 0.6731938882664043,
+      "gap_count": 4
+    },
+    {
+      "slice_index": 570,
+      "strut_id": 12974,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 731.6507048629833,
+      "y": 335.9065059751149,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.7408076524734497,
+      "thickness_ratio": 0.6153534960614075,
+      "gap_count": 1
+    },
+    {
+      "slice_index": 628,
+      "strut_id": 15869,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 733.0153494313199,
+      "y": 613.803923717654,
+      "support_fraction": 0.8518518518518519,
+      "density_ratio": 0.7431302666664124,
+      "thickness_ratio": 0.5838557282380501,
+      "gap_count": 4
+    },
+    {
+      "slice_index": 681,
+      "strut_id": 17407,
+      "classification": "supported",
+      "enhanced_classification": "low_density",
+      "secondary_flags": [
+        "low_density",
+        "thin"
+      ],
+      "x": 732.0349958254765,
+      "y": 429.6717818217222,
+      "support_fraction": 0.9629629629629629,
+      "density_ratio": 0.7406502962112427,
+      "thickness_ratio": 0.5590857547822173,
+      "gap_count": 1
+    }
+  ],
+  "warning": "Graph-supported candidates require expert confirmation; unmarked regions are not guaranteed defect-free."
+}

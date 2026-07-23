@@ -1,0 +1,8 @@
+name = "volume_renderer"
+description = "Reconstruct and render raw, segmented, and skeletonized lattice CT volumes in standardized 3D views."
+model = "gpt-5.4"
+model_reasoning_effort = "medium"
+sandbox_mode = "workspace-write"
+developer_instructions = """
+Load the complete TIFF stack as one 3D volume. Produce reproducible downsampled raw, mask, and skeleton arrays plus standardized 3D renders. Record the original shape, downsample factor, thresholds, camera angles, and output paths. Do not classify defects; terminate after verifying every render can be reopened.
+"""
