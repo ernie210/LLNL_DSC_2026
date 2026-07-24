@@ -1,0 +1,568 @@
+﻿LATTICE CT PREPROCESSING AND DEFECT-DETECTION PROCESS
+=====================================================
+
+PURPOSE
+-------
+
+This document explains how the project prepares the CT data and detects
+possible defects in the lattice structure.
+
+The central idea is to compare:
+
+1. What the registered lattice design says should exist.
+2. What material is visible in the full-resolution CT scan.
+3. What appears in the segmented material mask.
+4. What connections remain in the extracted skeleton.
+
+The automated results are defect candidates, not unquestionable ground truth.
+Important candidates must be checked against the original CT slices.
+
+
+PROCESS OVERVIEW
+----------------
+
+Raw CT slices
+    |
+    v
+Assemble a 3D CT volume
+    |
+    v
+Examine CT intensities and select a material threshold
+    |
+    v
+Create and conservatively clean a binary material mask
+    |
+    v
+Extract the lattice skeleton
+    |
+    v
+Register the ideal lattice design to the CT coordinates
+    |
+    v
+Sample CT evidence along every expected design strut
+    |
+    v
+Measure support, gaps, density, and approximate thickness
+    |
+    v
+Generate and rank defect candidates
+    |
+    v
+Confirm important candidates in the full-resolution raw CT
+
+
+1. ASSEMBLE THE CT SLICES INTO A 3D VOLUME
+------------------------------------------
+
+The input CT scan is a TIFF stack. Each TIFF page is a two-dimensional
+cross-section through the specimen. The pages are stacked in order to form a
+three-dimensional volume:
+
+    Volume[z, y, x]
+
+where:
+
+    x = TIFF column
+    y = TIFF row
+    z = TIFF page or depth
+
+For the current specimen, the original CT volume has shape:
+
+    761 x 815 x 837 voxels
+
+The page order and axis orientation must remain consistent. Flipping an axis or
+reordering the pages would misalign the registered design and the scanned
+lattice.
+
+
+2. EXAMINE THE CT INTENSITY DISTRIBUTION
+----------------------------------------
+
+Every CT voxel contains an intensity related to X-ray attenuation.
+
+In simplified terms:
+
+    Lower intensity  = usually air or background
+    Higher intensity = usually lattice material
+    Middle intensity = boundaries, partial-volume voxels, noise, or faint material
+
+A material threshold separates background-like evidence from material-like
+evidence. The threshold can be supplied manually. If it is not supplied, the
+structural evaluator estimates it with Otsu thresholding from the collected CT
+evidence.
+
+This separation is imperfect. Faint physical material can fall below the
+threshold, while an imaging artifact can sometimes exceed it.
+
+
+3. CREATE A BINARY MATERIAL SEGMENTATION
+----------------------------------------
+
+The material threshold converts the CT into a binary mask:
+
+    CT intensity >= threshold  -> material voxel = 1
+    CT intensity < threshold   -> background voxel = 0
+
+The segmentation makes lattice geometry easier to process and display. It is
+not treated as the final truth because weak material may disappear from the
+mask.
+
+
+4. CLEAN THE SEGMENTATION CONSERVATIVELY
+----------------------------------------
+
+A thresholded mask can contain:
+
+    - Isolated bright noise
+    - Tiny floating components
+    - Small holes
+    - Rough surfaces
+    - Boundary fragments
+    - Unrelated material outside the primary lattice
+
+Conservative cleanup can remove small isolated components and suppress obvious
+noise. Cleanup must not be so aggressive that it:
+
+    - Deletes a real thin strut
+    - Fills a real physical gap
+    - Artificially joins separate regions
+
+The goal is to represent detected material, not to force the scan to resemble a
+perfect lattice.
+
+
+5. CREATE A DOWNSAMPLED COPY FOR 3D VISUALIZATION
+-------------------------------------------------
+
+The full CT volume is large, so the project creates downsampled arrays for
+interactive rendering and overview images.
+
+For the current Part 2 output:
+
+    Original CT shape:  761 x 815 x 837
+    3D analysis shape:  153 x 163 x 168
+    Downsample factor:  approximately 5
+
+The downsampled representation is used for convenient visualization. The main
+candidate measurements remain tied to the full-resolution structural scan.
+
+A downsampled skeleton must never be compared directly with full-resolution
+design coordinates.
+
+
+6. EXTRACT THE SKELETON
+-----------------------
+
+Skeletonization reduces the segmented lattice to thin centerlines.
+
+    Thick segmented strut:       Skeleton:
+
+    ##################           ----------------
+    ##################    ->     centerline only
+    ##################
+
+The skeleton helps show:
+
+    - Which junctions are connected
+    - Whether a centerline stops unexpectedly
+    - Whether two sections are separated
+    - Whether a branch appears absent
+
+A skeleton break is not proof of a physical break. If faint material is lost
+during thresholding, the skeleton will also break at that location.
+
+
+7. REPRESENT THE IDEAL DESIGN AS A GRAPH
+----------------------------------------
+
+The ideal lattice design is stored as a graph:
+
+    Junctions = expected 3D node locations
+    Struts    = expected connections between pairs of junctions
+
+Each expected strut has:
+
+    - A unique strut ID
+    - A starting junction
+    - An ending junction
+    - Expected 3D coordinates
+
+The current registered design contains 18,468 expected struts.
+
+
+8. REGISTER THE DESIGN TO THE CT SCAN
+-------------------------------------
+
+Registration transforms the design so that it aligns with the specimen in CT
+voxel coordinates. It accounts for differences such as:
+
+    - Translation
+    - Rotation
+    - Scale
+    - The specimen's position in the scanner
+
+After registration, every expected junction and strut has a corresponding
+location in the CT volume.
+
+Registration accuracy is critical. If an expected strut is shifted away from
+the physical material, a healthy strut can be incorrectly labeled
+unsupported. The registered design is expected topology, not exact
+voxel-by-voxel ground truth.
+
+
+9. VERIFY SHAPES AND COORDINATE CONSISTENCY
+-------------------------------------------
+
+Before defect detection, the workflow verifies that:
+
+    - The raw CT, segmentation, skeleton, and design describe the same specimen.
+    - Full-resolution auxiliary volumes have the same shape as the raw CT.
+    - Registered design coordinates use the correct x, y, z convention.
+    - Registered coordinates fall within the CT volume.
+    - The downsample factor is preserved in the report.
+    - Downsampled and full-resolution coordinate systems are not mixed.
+
+These checks prevent coordinate errors from creating large numbers of false
+defect candidates.
+
+
+10. SAMPLE EACH EXPECTED STRUT
+------------------------------
+
+For every registered strut, the evaluator places 31 evenly spaced sample
+locations between its two junctions.
+
+It does not inspect only the exact centerline voxel. At each sample location,
+it examines a spherical neighborhood with a default radius of four voxels.
+
+    Junction A                                      Junction B
+        *-----------------------------------------------*
+        1    2    3    4 ...                       ... 31
+                  ^
+          inspect a small 3D neighborhood
+
+The neighborhood provides tolerance for:
+
+    - Small registration errors
+    - Real strut thickness
+    - Surface irregularity
+    - A centerline that does not pass through the brightest voxel
+
+
+11. MEASURE LOCAL MATERIAL EVIDENCE
+-----------------------------------
+
+At each sample location, the evaluator gathers intensities from the spherical
+CT neighborhood.
+
+The local CT evidence is the neighborhood's 90th-percentile intensity. A high
+percentile asks whether convincing material exists nearby without requiring
+every voxel in the neighborhood to be material.
+
+The evidence is converted into binary support:
+
+    CT evidence >= material threshold -> supported
+    CT evidence < material threshold  -> unsupported
+
+This produces a support sequence along every expected strut.
+
+Examples:
+
+    Well supported:
+    111111111111111111111111111
+
+    One large internal gap:
+    111111111000000111111111111
+
+    Unsupported end:
+    111111111111111111000000000
+
+    Almost completely unsupported:
+    110000000000000000000000000
+
+The first and last two sample locations are excluded from most classification
+calculations. Junction neighborhoods contain overlapping material from several
+struts and can make an unsupported connection look healthier than it is.
+
+
+12. CALCULATE FEATURES FOR EACH STRUT
+-------------------------------------
+
+The preprocessing and sampling stages produce the following measurements.
+
+Support fraction:
+    The fraction of interior sample locations containing material evidence.
+
+Gap count:
+    The number of separate continuous runs of unsupported samples.
+
+Longest gap fraction:
+    The proportion of the strut occupied by its longest unsupported run.
+
+Endpoint support:
+    Support near the starting and ending portions of the strut.
+
+Density evidence:
+    The median CT intensity evidence along the interior of the strut.
+
+Approximate thickness:
+    The number of above-threshold voxels in each spherical neighborhood is
+    converted to the radius of an equivalent sphere. This is a thickness proxy,
+    not an exact physical diameter.
+
+Boundary coverage:
+    The fraction of each sampling neighborhood that lies inside the CT volume.
+
+Optional segmentation and skeleton support:
+    When full-resolution, shape-matched volumes are available, the evaluator
+    also records whether the sampled locations overlap the segmentation and
+    skeleton.
+
+
+13. ESTABLISH HEALTHY REFERENCE BASELINES
+-----------------------------------------
+
+Density and thickness vary with acquisition conditions and strut orientation.
+The evaluator therefore identifies relatively healthy reference struts:
+
+    - Initially classified as supported
+    - At least 85 percent supported
+    - At least 90 percent of their sampling neighborhoods inside the CT volume
+
+When at least 10 healthy peers have a similar orientation, their median values
+form orientation-specific density and thickness baselines. Otherwise, the
+global healthy baselines are used.
+
+The candidate is compared with these references:
+
+    density ratio =
+        candidate median CT evidence / healthy reference evidence
+
+    thickness ratio =
+        candidate median equivalent radius / healthy reference radius
+
+A density ratio of 0.72 means that the candidate has approximately 72 percent
+of the reference CT evidence. A thickness ratio of 0.59 means that its
+thickness proxy is approximately 59 percent of the healthy reference value.
+
+
+14. GENERATE DEFECT CANDIDATES
+------------------------------
+
+Missing candidate:
+    No more than 15 percent of the interior samples are supported.
+
+Cut-short candidate:
+    The middle is at least 65 percent supported, but one endpoint region has no
+    more than 30 percent support.
+
+Disconnected candidate:
+    Overall support is below 70 percent and the longest unsupported gap covers
+    at least 20 percent of the interior.
+
+Intermittent observation:
+    There are at least two separate gaps, at least 15 percent of the strut is
+    unsupported, and no single gap covers 20 percent or more of the interior.
+
+Low-density candidate:
+    Support exceeds 30 percent and the density ratio is below the default 0.75
+    threshold.
+
+Thin candidate:
+    Support exceeds 30 percent and the thickness ratio is below the default
+    0.70 threshold.
+
+Uncertain:
+    Too much of the sampling neighborhood falls outside the scan boundary, or
+    the available evidence is insufficient for a reliable interpretation.
+
+
+15. HANDLE MULTIPLE ABNORMAL FEATURES
+-------------------------------------
+
+A strut can have more than one abnormal feature. For example, it might be thin,
+low density, and contain several small gaps.
+
+The evaluator preserves applicable observations as secondary flags, but assigns
+one primary enhanced class using this priority:
+
+    Missing, cut short, or disconnected
+        before
+    Uncertain
+        before
+    Intermittent
+        before
+    Low density
+        before
+    Thin
+        before
+    Supported
+
+Topology failures receive priority because a major break or absent connection
+is more structurally fundamental than reduced intensity or thickness.
+
+
+16. TREAT INTERMITTENT GAPS AS UNCERTAIN BY DEFAULT
+---------------------------------------------------
+
+Several small gaps can be produced by:
+
+    - CT reconstruction artifacts
+    - Beam hardening
+    - Partial-volume effects
+    - Noise
+    - Orientation-dependent contrast
+    - An aggressive segmentation threshold
+    - Registration offsets
+    - Skeletonization of faint material
+
+CT measures X-ray attenuation; it does not reflect visible light. However, the
+imaging and reconstruction process can still create apparent discontinuities.
+
+For this project, an intermittent pattern should be treated as an imaging or
+segmentation warning rather than a confirmed physical defect unless the gaps
+are clearly visible in the full-resolution raw CT.
+
+Recommended interpretation:
+
+    Gaps only in segmentation or skeleton
+        -> likely processing artifact; do not report as a physical defect
+
+    Weak or inconsistent gaps in the raw CT
+        -> uncertain; retain for review
+
+    Clear gaps in the raw CT across neighboring slices
+        -> possible physical discontinuity
+
+
+17. RANK THE AUTOMATED CANDIDATES
+---------------------------------
+
+The evaluator calculates severity from the strongest abnormal component among:
+
+    - Missing-support fraction
+    - Density reduction
+    - Thickness reduction
+    - Longest-gap fraction
+
+This helps reviewers inspect the strongest candidates first. A high severity
+score still does not replace raw-CT confirmation.
+
+
+18. VERIFY CANDIDATES AGAINST THE ORIGINAL CT
+---------------------------------------------
+
+Important candidates are reviewed using:
+
+    1. The registered expected strut in 3D
+    2. The segmented material
+    3. The skeleton connectivity
+    4. The full-resolution raw CT slices
+    5. Neighboring healthy struts for comparison
+
+The most important rule is:
+
+    Absent from segmentation does not automatically mean physically missing.
+
+A faint strut can fall below the threshold and disappear from both the
+segmentation and skeleton while remaining visible in the original CT.
+
+Likewise:
+
+    - A skeleton break is not automatically a physical disconnection.
+    - Low density is not automatically calibrated material failure.
+    - A thickness estimate is a relative proxy, not a direct metrology result.
+    - The registered design is expected topology, not voxel-perfect truth.
+
+
+19. TRACEABLE FINAL OUTPUT
+--------------------------
+
+Each reviewed finding retains enough information to trace it back to the data:
+
+    - Registered strut ID
+    - Starting and ending junction IDs
+    - 3D location
+    - Representative CT slice
+    - Support percentage
+    - Gap count and longest gap
+    - Endpoint support
+    - Density ratio
+    - Thickness ratio
+    - Primary classification
+    - Secondary flags
+    - Uncertainty notes
+
+This allows another reviewer to return to the exact strut and evaluate the
+evidence independently.
+
+
+SPECIMEN-SPECIFIC SEGMENTATION TECHNIQUE
+----------------------------------------
+
+The saved mask for this 9 x 9 x 9 octet-lattice specimen uses classical global
+intensity thresholding. It does not use a neural network, region growing, or an
+adaptive threshold for each slice.
+
+The global mask threshold was selected as follows:
+
+    1. Use representative CT slice 380.
+    2. Calculate its Otsu threshold from the intensity histogram.
+    3. Test 0.95 x Otsu, 1.00 x Otsu, and 1.05 x Otsu.
+    4. Evaluate foreground occupancy, connected-component count, the fraction
+       in the largest component, and a score favoring connectivity with roughly
+       10 percent foreground.
+    5. Select the candidate with the highest score.
+
+The selected global segmentation threshold was 38,474.05 CT intensity units.
+The same threshold was applied to every voxel in all 761 CT pages:
+
+    CT intensity >= 38,474.05 -> material voxel = 1
+    CT intensity < 38,474.05  -> background voxel = 0
+
+The resulting saved mask contained approximately 12.86 percent foreground. The
+specimen-specific script primarily performs this threshold operation and does
+not apply an aggressive morphological repair pipeline that could fill physical
+gaps or incorrectly join separate structures.
+
+A separate, more permissive threshold is used for raw-CT evidence along the
+registered struts. The current structural evaluation uses 34,000 CT intensity
+units on the 90th-percentile neighborhood evidence:
+
+    Neighborhood evidence >= 34,000 -> locally supported
+    Neighborhood evidence < 34,000  -> locally unsupported
+
+The two thresholds serve different purposes:
+
+    38,474.05 -> produces the clearer global binary mask and 3D surface
+    34,000    -> retains fainter raw-CT evidence near expected struts
+
+The lower structural threshold helps prevent material omitted from the global
+mask from being automatically classified as physically absent. If an explicit
+structural threshold is not supplied in a future run, the evaluator can instead
+calculate an Otsu threshold from the collected neighborhood evidence along the
+registered struts.
+
+The principal limitation is that the global mask threshold was optimized using
+one representative slice. Spatially varying attenuation or unusually faint
+struts may not be segmented equally well throughout the complete volume. This
+is why absence from the mask is not accepted as proof of a physical defect.
+
+FINAL SUMMARY
+-------------
+
+The system does not simply search the segmented image for holes. It starts with
+the expected lattice graph, aligns that graph with the scan, and measures the
+full-resolution CT evidence surrounding every expected strut.
+
+Segmentation and skeletonization make the structure easier to inspect, but they
+are supporting representations. The raw CT is the primary material evidence.
+
+The safest interpretation is:
+
+    Automatic measurement -> candidate generation -> raw-CT confirmation
+
+This produces an explainable workflow in which every reported defect is tied to
+a known design strut, a 3D location, measurable evidence, and the corresponding
+CT slices.
+
