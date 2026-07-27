@@ -28,7 +28,7 @@ def display_class(defect: dict) -> str:
 
 def select_slices(defects: list[dict], panel_count: int, focus_slices: list[int]) -> tuple[list[int], dict[int, list[dict]]]:
     """Choose spatially distributed slices and a few severe defects per panel."""
-    priority = {"missing": 0, "cut_short": 1, "disconnected": 2, "intermittent": 3, "low_density": 4, "thin": 5, "uncertain": 6, "supported": 7}
+    priority = {"missing": 0, "cut_short": 1, "disconnected": 2, "low_density": 3, "thin": 4, "uncertain": 5, "supported": 6}
     all_points = np.array([representative_point(item) for item in defects])
     lower = all_points.min(axis=0) + 0.05 * np.ptp(all_points, axis=0)
     upper = all_points.max(axis=0) - 0.05 * np.ptp(all_points, axis=0)
@@ -91,7 +91,7 @@ def main() -> None:
     parser.add_argument("output_png", type=Path)
     parser.add_argument("--panels", type=int, default=12)
     parser.add_argument("--focus-slices", type=int, nargs="*", default=[])
-    parser.add_argument("--classes", nargs="*", choices=["missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain"])
+    parser.add_argument("--classes", nargs="*", choices=["missing", "cut_short", "disconnected", "low_density", "thin", "uncertain"])
     args = parser.parse_args()
     raw = tifffile.memmap(args.raw_tif)
     results = json.loads(args.structural_json.read_text(encoding="utf-8"))

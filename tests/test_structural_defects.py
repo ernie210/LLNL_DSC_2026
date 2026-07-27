@@ -42,10 +42,23 @@ class StructuralClassificationTests(unittest.TestCase):
         self.assertEqual(legacy, "disconnected")
         self.assertEqual(result["enhanced_classification"], "disconnected")
 
-    def test_repeated_short_gaps_are_intermittent(self):
+    def test_repeated_short_gaps_are_supported(self):
         legacy, result = self.enhanced("1111000111001111011111")
         self.assertEqual(legacy, "supported")
-        self.assertEqual(result["enhanced_classification"], "intermittent")
+        self.assertEqual(result["enhanced_classification"], "supported")
+        self.assertEqual(result["gap_count"], 3)
+        self.assertEqual(result["secondary_flags"], [])
+
+    def test_repeated_short_gaps_can_be_low_density(self):
+        legacy, result = self.enhanced("1111000111001111011111", density=60.0)
+        self.assertEqual(legacy, "supported")
+        self.assertEqual(result["enhanced_classification"], "low_density")
+        self.assertEqual(result["gap_count"], 3)
+
+    def test_repeated_short_gaps_can_be_thin(self):
+        legacy, result = self.enhanced("1111000111001111011111", thickness=1.0)
+        self.assertEqual(legacy, "supported")
+        self.assertEqual(result["enhanced_classification"], "thin")
         self.assertEqual(result["gap_count"], 3)
 
     def test_low_density_flag(self):

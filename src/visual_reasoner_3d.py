@@ -75,7 +75,7 @@ def add_design(ax, segments: np.ndarray, color="gold", alpha=0.10, width=0.25) -
 
 def defect_segments(defects: dict, graph: dict, factor: int, reviewed_ids: set[int] | None, maximum=500) -> tuple[np.ndarray, list[str]]:
     junctions = {item["id"]: np.asarray(item["position"], dtype=float) / factor for item in graph["junctions"]}
-    priority = {"missing": 0, "cut_short": 1, "disconnected": 2, "intermittent": 3, "low_density": 4, "thin": 5, "uncertain": 6}
+    priority = {"missing": 0, "cut_short": 1, "disconnected": 2, "low_density": 3, "thin": 4, "uncertain": 5}
     candidates = defects["defects"]
     if reviewed_ids:
         candidates = [item for item in candidates if item["strut_id"] in reviewed_ids]
@@ -86,7 +86,7 @@ def defect_segments(defects: dict, graph: dict, factor: int, reviewed_ids: set[i
 
 
 def add_defects(ax, segments: np.ndarray, classes: list[str]) -> None:
-    colors = {"missing": "red", "cut_short": "magenta", "disconnected": "orange", "intermittent": "cyan", "low_density": "purple", "thin": "yellow", "uncertain": "gray"}
+    colors = {"missing": "red", "cut_short": "magenta", "disconnected": "orange", "low_density": "purple", "thin": "yellow", "uncertain": "gray"}
     ax.add_collection3d(Line3DCollection(segments, colors=[colors[item] for item in classes], linewidths=1.7, alpha=0.95))
 
 
@@ -228,7 +228,6 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 | Missing candidates | {defect_data['classification_counts']['missing']:,} |
 | Disconnected candidates | {defect_data['classification_counts']['disconnected']:,} |
 | Cut-short candidates | {defect_data['classification_counts']['cut_short']:,} |
-| Intermittent candidates | {defect_data.get('enhanced_classification_counts', {}).get('intermittent', 0):,} |
 | Low-density candidates | {defect_data.get('enhanced_classification_counts', {}).get('low_density', 0):,} |
 | Thin candidates | {defect_data.get('enhanced_classification_counts', {}).get('thin', 0):,} |
 
@@ -245,7 +244,7 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 1. Use raw CT planes to confirm faint physical material before calling a strut absent.
 2. Use the segmentation surface to locate holes and material selected by the threshold.
 3. Use the skeleton/design overlay to test centerline and junction connectivity.
-4. Use registered colored segments as candidates: red is missing, magenta is cut short, orange is disconnected, cyan is intermittent, purple is low density, yellow is thin, and gray is uncertain.
+4. Use registered colored segments as candidates: red is missing, magenta is cut short, orange is disconnected, purple is low density, yellow is thin, and gray is uncertain.
 5. Confirm important candidates in the maintained full-lattice 2D sheet before reporting them as defects.
 
 ## Limitations

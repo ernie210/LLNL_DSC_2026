@@ -16,7 +16,7 @@ GRAPH = ROOT / "data" / "missing_struts" / "registered_jsons" / "210127_Brian_Tr
 REVIEW = ROOT / "evals" / "structural_review" / "full_lattice_defect_sheet.json"
 ENHANCED_REVIEWS = ROOT / "evals" / "structural_review" / "enhanced_sheets"
 STRUCTURAL = ROOT / "evals" / "structural_review" / "structural_defects.json"
-CLASSES = ("missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain")
+CLASSES = ("missing", "cut_short", "disconnected", "low_density", "thin", "uncertain")
 
 
 def sample_points(path: Path, limit: int, seed: int) -> pd.DataFrame:

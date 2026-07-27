@@ -22,13 +22,11 @@
   "segmentation_fraction": 0.13137484032467792,
   "skeleton_voxels": 125783,
   "design_struts": 18468,
-  "displayed_high_priority_defects": 56,
+  "displayed_high_priority_defects": 48,
   "display_filter": "reviewed full-lattice annotations",
   "displayed_defect_classes": {
-    "disconnected": 22,
-    "intermittent": 8,
-    "low_density": 14,
-    "missing": 5,
+    "disconnected": 19,
+    "low_density": 22,
     "thin": 7
   },
   "structural_classification_counts": {

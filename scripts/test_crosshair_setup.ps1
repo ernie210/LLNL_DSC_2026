@@ -18,7 +18,6 @@ $Expected = @(
     "reports\part2_visual_reasoner\crosshair_data\reviewed_missing.parquet",
     "reports\part2_visual_reasoner\crosshair_data\reviewed_disconnected.parquet",
     "reports\part2_visual_reasoner\crosshair_data\reviewed_cut_short.parquet",
-    "reports\part2_visual_reasoner\crosshair_data\reviewed_intermittent.parquet",
     "reports\part2_visual_reasoner\crosshair_data\reviewed_low_density.parquet",
     "reports\part2_visual_reasoner\crosshair_data\reviewed_thin.parquet"
 )
