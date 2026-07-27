@@ -13,7 +13,7 @@ from skimage.filters import threshold_otsu
 
 
 LEGACY_CLASSES = ("missing", "disconnected", "cut_short", "supported")
-ENHANCED_CLASSES = ("missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "supported", "uncertain")
+ENHANCED_CLASSES = ("missing", "cut_short", "disconnected", "low_density", "thin", "supported", "uncertain")
 
 
 def false_runs(values: np.ndarray) -> list[tuple[int, int]]:
@@ -153,8 +153,6 @@ def enhanced_features(
     }
 
     flags: list[str] = []
-    if len(runs) >= 2 and (1.0 - support_fraction) >= 0.15 and longest_gap_fraction < 0.20:
-        flags.append("intermittent")
     if density_ratio < low_density_ratio and support_fraction > 0.30:
         flags.append("low_density")
     if thickness_ratio < thin_ratio and support_fraction > 0.30:
@@ -166,8 +164,6 @@ def enhanced_features(
         enhanced_class = legacy_class
     elif "boundary_uncertain" in flags:
         enhanced_class = "uncertain"
-    elif "intermittent" in flags:
-        enhanced_class = "intermittent"
     elif "low_density" in flags:
         enhanced_class = "low_density"
     elif "thin" in flags:
@@ -332,7 +328,7 @@ def main() -> None:
     defects.sort(key=lambda item: (priority[item["enhanced_classification"]], -item["enhanced_severity"]))
     args.output_dir.mkdir(parents=True, exist_ok=True)
     summary = {
-        "schema_version": 2,
+        "schema_version": 3,
         "method": "registered-design multi-feature evidence in raw CT",
         "coordinate_mapping": "JSON (x,y,z) to TIFF [z,y,x]",
         "volume_shape": list(raw.shape), "struts_evaluated": len(analyses),

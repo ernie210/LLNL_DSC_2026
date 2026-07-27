@@ -39,7 +39,6 @@
       "classification": "cut_short",
       "enhanced_classification": "cut_short",
       "secondary_flags": [
-        "intermittent",
         "low_density"
       ],
       "x": 373.5924312803011,
@@ -55,7 +54,6 @@
       "classification": "cut_short",
       "enhanced_classification": "cut_short",
       "secondary_flags": [
-        "intermittent",
         "low_density"
       ],
       "x": 621.0523532694209,
@@ -127,7 +125,6 @@
       "classification": "cut_short",
       "enhanced_classification": "cut_short",
       "secondary_flags": [
-        "intermittent",
         "thin"
       ],
       "x": 660.4216439368497,
@@ -174,7 +171,6 @@
       "classification": "cut_short",
       "enhanced_classification": "cut_short",
       "secondary_flags": [
-        "intermittent",
         "low_density",
         "thin"
       ],

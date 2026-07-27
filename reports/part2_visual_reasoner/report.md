@@ -17,9 +17,8 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 | Missing candidates | 481 |
 | Disconnected candidates | 464 |
 | Cut-short candidates | 66 |
-| Intermittent candidates | 167 |
-| Low-density candidates | 261 |
-| Thin candidates | 516 |
+| Low-density candidates | 366 |
+| Thin candidates | 575 |
 
 ## Comparative 3D evidence
 
@@ -34,7 +33,7 @@ Compare the raw CT stack, segmentation, extracted skeleton, and registered desig
 1. Use raw CT planes to confirm faint physical material before calling a strut absent.
 2. Use the segmentation surface to locate holes and material selected by the threshold.
 3. Use the skeleton/design overlay to test centerline and junction connectivity.
-4. Use registered colored segments as candidates: red is missing, magenta is cut short, orange is disconnected, cyan is intermittent, purple is low density, yellow is thin, and gray is uncertain.
+4. Use registered colored segments as candidates: red is missing, magenta is cut short, orange is disconnected, purple is low density, yellow is thin, and gray is uncertain.
 5. Confirm important candidates in the maintained full-lattice 2D sheet before reporting them as defects.
 
 ## Limitations

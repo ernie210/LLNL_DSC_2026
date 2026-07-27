@@ -360,9 +360,9 @@ Disconnected candidate:
     Overall support is below 70 percent and the longest unsupported gap covers
     at least 20 percent of the interior.
 
-Intermittent observation:
-    There are at least two separate gaps, at least 15 percent of the strut is
-    unsupported, and no single gap covers 20 percent or more of the interior.
+Repeated short gaps:
+    Record the gap count, runs, and longest-gap fraction as neutral traceability
+    measurements. Repeated short gaps alone do not trigger a defect class or flag.
 
 Low-density candidate:
     Support exceeds 30 percent and the density ratio is below the default 0.75
@@ -390,8 +390,6 @@ one primary enhanced class using this priority:
         before
     Uncertain
         before
-    Intermittent
-        before
     Low density
         before
     Thin
@@ -402,7 +400,7 @@ Topology failures receive priority because a major break or absent connection
 is more structurally fundamental than reduced intensity or thickness.
 
 
-16. TREAT INTERMITTENT GAPS AS UNCERTAIN BY DEFAULT
+16. TREAT REPEATED SHORT GAPS AS AMBIGUOUS EVIDENCE
 ---------------------------------------------------
 
 Several small gaps can be produced by:
@@ -419,9 +417,10 @@ Several small gaps can be produced by:
 CT measures X-ray attenuation; it does not reflect visible light. However, the
 imaging and reconstruction process can still create apparent discontinuities.
 
-For this project, an intermittent pattern should be treated as an imaging or
-segmentation warning rather than a confirmed physical defect unless the gaps
-are clearly visible in the full-resolution raw CT.
+For this project, repeated short gaps are ambiguous imaging evidence and are
+not structural defects by themselves. Keep gap measurements for traceability.
+Independent missing, disconnected, cut-short, low-density, or thin evidence
+continues to classify normally.
 
 Recommended interpretation:
 
@@ -429,7 +428,7 @@ Recommended interpretation:
         -> likely processing artifact; do not report as a physical defect
 
     Weak or inconsistent gaps in the raw CT
-        -> uncertain; retain for review
+        -> retain neutral gap measurements; do not assign a defect
 
     Clear gaps in the raw CT across neighboring slices
         -> possible physical discontinuity

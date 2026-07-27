@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 
-CLASSES = ("missing", "cut_short", "disconnected", "intermittent", "low_density", "thin", "uncertain")
+CLASSES = ("missing", "cut_short", "disconnected", "low_density", "thin", "uncertain")
 
 
 def main() -> None:

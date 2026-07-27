@@ -21,7 +21,7 @@ description: Build a traceable, interactive Crosshair 3D visual-reasoning analys
 2. Run `scripts/build_crosshair_3d_data.py` after analysis outputs change.
 3. Call `get_workspace`, then `open_ui`, and create a 2x3 view named `Part 2 — Interactive 3D Structural Review`.
 4. Create a Plotly `scatter3d` panel spanning two rows and two columns. Reference Parquet columns under `reports/part2_visual_reasoner/crosshair_data/`; never inline the point arrays.
-5. Show segmented material as translucent blue markers, skeleton centerlines as green markers, and registered expected struts as thin gray lines. Show reviewed candidates by enhanced class: missing red, cut short magenta, disconnected orange, intermittent cyan, low density purple, thin yellow, and uncertain gray. Include support, density ratio, thickness ratio, and gap count in hover labels.
+5. Show segmented material as translucent blue markers, skeleton centerlines as green markers, and registered expected struts as thin gray lines. Show reviewed candidates by enhanced class: missing red, cut short magenta, disconnected orange, low density purple, thin yellow, and uncertain gray. Include support, density ratio, thickness ratio, and gap count in hover labels.
 6. Initialize the Plotly scene with a TIFF-aligned orthographic camera: `eye={"x": 0, "y": 0, "z": 2.2}`, `up={"x": 0, "y": 1, "z": 0}`, `projection={"type": "orthographic"}`, and `yaxis.autorange="reversed"`. This keeps TIFF columns increasing to the right and TIFF rows increasing downward when the camera is reset. Do not flip the underlying voxel or registered-design X coordinates.
 7. Add a defect-count panel and a short markdown panel explaining orbit, zoom, hover, legend toggles, and that resetting the camera restores the TIFF-page orientation.
 8. Call `snapshot(panel_id=...)` and verify geometry is visible before reporting success. A full-view snapshot may occur before WebGL finishes; retry the 3D panel directly.
@@ -34,5 +34,6 @@ description: Build a traceable, interactive Crosshair 3D visual-reasoning analys
 - Treat the registered design as expected topology, not voxel-perfect ground truth.
 - Preserve the downsample factor and all input paths in the report.
 - Keep missing, disconnected, and cut-short classifications separate.
+- Treat repeated short CT gaps as ambiguous imaging evidence, not a structural defect by themselves; retain their neutral gap measurements.
 - Treat `classification` as the backward-compatible topology label and `enhanced_classification` plus `secondary_flags` as the richer multi-feature result.
 - Do not claim low density or thinness as calibrated ground truth until ratio thresholds have been checked against verified healthy and defective struts from the same acquisition.
