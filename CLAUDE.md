@@ -28,7 +28,7 @@ for the full challenge description.
       junctions/struts directly from the `.tif` files.
 - [x] Phase 2a — junction detection packaged for agents: `src/junction_scan.py`
       (science), the `scan_lattice_junctions` and `visualize_junction_overlay`
-      MCP tools, and the `scan-junctions` skill. The skill runs alignment and
+      MCP tools, and the `scan-lattice` skill. The skill runs alignment and
       systematic checks *before* reporting stochastic candidates, and treats the
       sampling radius as its one free parameter.
 - [x] Phase 2b — the tools carry **no specimen-specific defect knowledge** and
@@ -40,9 +40,27 @@ for the full challenge description.
       junction and suppress nothing — an `exclude_junction_ids` parameter came
       and went, since a junction's darkness never depended on any other
       junction's status and excluding only changed the bookkeeping.
-
-**Current focus is missing junctions, not missing struts.** The strut detector
-works and its findings are recorded below, but validating it is parked.
+- [x] Phase 2c — strut detection rebuilt on the junction detector's sphere
+      probe: `src/strut_scan.py`, the `scan_lattice_struts` MCP tool, and the
+      `scan-junctions` skill widened to `scan-lattice` covering both phases. The
+      cylinder/cross-section detector is deleted. Two free parameters (sphere
+      radius, number of bisections) replace the cylinder's three, the agent gets
+      only one of them, and it is the *same* radius the junction phase chose.
+      Bisections are pinned to **1** — the midpoint alone — because that is the
+      only placement whose probe clears the junctions at a radius wide enough to
+      absorb the registration drift (finding 4 below).
+- [x] Phase 2d — the strut probe is now a **capped cylinder**: radius acts
+      perpendicular to the strut and answers the drift, `cap_voxels` acts along
+      it and answers the junction reach. Because the two demands act on
+      different axes they no longer collide, so the span *can* be subdivided and
+      the `partial` class is reachable for the first time. Three segments are
+      fixed by the MCP tool; the agent sees `radius` and `cap_voxels` and
+      chooses them from images, using the new `visualize_lattice_element` tool
+      (`src/element_views.py`) which renders one junction or one strut as three
+      orthogonal max projections with the probe drawn to scale. The
+      `scan-lattice` skill now requires the agent to report *how* it chose its
+      parameters — a sweep table, the images it judged from, and at least one
+      rejected setting — and to print the final parameters plainly.
 
 Note the raw/nominal design JSONs and STLs are NOT aligned with the TIFF
 coordinate system; only the `registered_jsons/` variants line up with their
@@ -56,17 +74,17 @@ is available** for validating a detector against a known-clean part.
 ## Missing junctions — solved and validated
 
 The detector now lives in `src/junction_scan.py`; `mark_junction_candidates_tiff.py`
-is a thin script over it, and the `scan-junctions` skill is how an agent drives
+is a thin script over it, and the `scan-lattice` skill is how an agent drives
 it. All three produce the same numbers below.
 
 `src/mark_junction_candidates_tiff.py` finds **2 missing junctions** in the
 `0point5dash1` scan: merged ids 513 at (141, 685, 499) and 2682 at
 (615, 682, 420), both degree 12. The user visually inspected the stack and
 confirmed there are exactly 2 — so this is 2/2 with no false positives or
-negatives. Three independent statistics agree on the same pair (node-intensity
-sphere, strut-center probe, cylinder segmented-voxel counts), and all 24 struts
-incident to them are independently flagged *and* fully empty by the strut
-detector.
+negatives. Independent statistics agree on the same pair (node-intensity sphere,
+strut-center probe, and the retired cylinder's segmented-voxel counts), and all
+24 struts incident to them are flagged by the strut detector at every radius and
+bisection count tried.
 
 Consequence worth carrying: **strut removal in this dataset is clustered, not
 i.i.d.** Two junctions with all 12 incident struts absent is impossible under
@@ -124,55 +142,137 @@ expected defect counts from independent-removal probabilities.
    recovers.
 
 Plus the machined-off bottom face, which is shared with the strut analysis and
-described as strut finding 1. It is no longer special-cased in the junction
-tools: they rediscover it every run as one component of 171, report it alongside
-everything else, and leave the caller to account for it separately.
+described as strut finding 1. It is no longer special-cased in either detector:
+they rediscover it every run — one junction component of 171, and 328 missing
+struts — report it alongside everything else, and leave the caller to account
+for it separately.
 `mark_junction_candidates_tiff.py` still uses `bottom_layer_junctions()`
 directly, which is the right place for it — that script is hardcoded to this
 specimen, and the detector is not.
 
-## Missing struts — working, unvalidated, parked
+## Missing struts — capped cylinder, cross-validated against the retired sphere
 
-`src/strut_cylinder_segmentation.py`: segment the volume once at the full-volume
-Otsu threshold, then sweep a cylinder along each nominal strut and count
-segmented voxels inside it. The per-strut statistic is
-`area = n_segmented / sampled_length`, a cross-section in voxels², compared
-against the nominal design cross-section (12.3 vox²).
+`src/strut_scan.py` wraps a cylinder of `radius` around each strut's axis, cuts
+`cap_voxels` off each end, tiles what remains into `2**n - 1` abutting segments,
+and takes the brightest voxel in each, cut against the full-volume Otsu. A strut
+is `missing` when every segment is dark, `partial` when some but not all are.
+**The MCP tool fixes `n = 2`** — three segments — leaving the agent `radius` and
+`cap_voxels`. Full derivation in `docs/strut_flagging_criteria.md`.
 
-With `--radii 8 --end-trim 0.25` and the bottom face excluded: **95 struts
-flagged (0.54%), 87 fully empty (0.50%)** against a 0.5% nominal (~92 struts),
-flat across x, y and z at 0.29–0.99% — no positional gradient. Those 95
-decompose into 24 incident to the two missing junctions (all confirmed) and 71
-isolated. The 8 flagged-but-not-empty struts are all isolated and may be *thin*
-rather than missing — a separate defect class. The 71 have not been validated
-against anything.
+**The two parameters act on different axes, and that is the whole point.**
+`radius` is perpendicular to the strut and answers only the registration drift;
+`cap_voxels` is along it and answers only the endpoint junctions' reach. The
+sphere probe this replaced had one radius for both jobs, no value satisfied
+them together (finding 4 below), and the `partial` class was therefore
+unreachable. It is reachable now.
 
-### Three findings that dominate any coordinate-sampling approach
+The cylinder/cross-section detector (`strut_cylinder_segmentation.py`) is still
+**deleted** and is not what this is: its mean-intensity and area-cut statistics
+stay dead, and its `bottom_layer_junctions()` remains in
+`mark_junction_candidates_tiff.py`, the one script hardcoded to this specimen.
+
+### The cap is measured, not assumed
+
+The 24 struts incident to the two confirmed missing junctions are all genuinely
+absent, so any reading `partial` are being lit by their own junction. That makes
+them a direct readout of the bleed. At `radius = 8` on `0point5dash1`:
+
+| `cap_voxels` | 6 | 8 | 10 | 12 | **14** | 16 | 20 |
+|---|---|---|---|---|---|---|---|
+| confirmed struts reading `missing` | 3/24 | 7/24 | 13/24 | 21/24 | **24/24** | 24/24 | 24/24 |
+| total `missing` | 305 | 323 | 362 | 397 | **417** | 422 | 427 |
+| total `partial` | 128 | 112 | 74 | 38 | **23** | 18 | 10 |
+
+14 is the smallest cap that clears it, matching the independently measured
+junction reach (0% of probes lit at 14 voxels). Bigger is not safer — cap is
+span that stops being scored, and a break inside a cap is invisible.
+
+At `cap = 14`, radius 6 is too narrow (58 partials, and 3 struts called missing
+that a sphere at the same radius found material in) and radius 10 too wide
+(loses 3 of the 24 confirmed struts to neighbouring material). Radius 8, the
+junction phase's, sits in the flat middle.
+
+### Cross-validation on `0point5dash1` (full lattice, 18468 struts, r=8)
+
+| Method | flagged | missing | partial |
+|---|---|---|---|
+| sphere at midpoint (retired) | 429 | 429 | — unreachable |
+| **cylinder, cap 14, 3 segments (shipped)** | **440** | **417** | **23** |
+
+- The cylinder flags **all 429** struts the sphere flagged, at **every**
+  `(radius, cap)` pair tried. Nothing the old detector found is lost anywhere in
+  the sweep, which is what makes the cap safe to tune.
+- Its `missing` set is a strict **subset** of the sphere's — no strut is
+  cylinder-missing and sphere-present at r=8. The 12 struts the sphere called
+  missing and the cylinder calls partial have material off the midpoint, which
+  a single sample point could not see. A further 11 partials have a bright
+  midpoint and were called `present` outright by the sphere.
+- All **24 struts** incident to junctions 513 and 2682 read `missing`.
+- The machined face is rediscovered unprompted: **328 of 417** missing struts
+  have an endpoint in the 171-junction dark component.
+- x-band missing fractions at r=8, cap=14 are 2.24/2.35/1.82/2.64% — flat, so
+  no drift gradient survives.
+
+A `partial` is evidence, not a verdict: junction bleed and a real break both
+produce it, and they are separated by looking, with `visualize_lattice_element`.
+
+### Four findings that dominate any coordinate-sampling approach
 
 1. **The specimen's bottom face was machined off after printing.** Any mid-stack
    slice shows the lattice ending in a sawtooth around y≈720, with no material
    where the design's last junction row sits (y≈760). Those junctions exist in
-   the JSON but not in the part. Before excluding them they were 324 of 325
-   flagged struts and *all* empty cylinders, while every other layer flagged
-   0.00% — the entire apparent signal, none of it a defect. The face is the
-   max-Y layer of the **nominal** JSON (`data/missing_struts/octet_truss_9x9x9.json`),
-   whose Y maps to registered y with r=1.0000; registered coordinates are
-   rotated, so the layer cannot be found by thresholding registered y.
+   the JSON but not in the part. The sphere detector rediscovers it unprompted:
+   328 of its 349 missing struts lie there. The face is the max-Y layer of the
+   **nominal** JSON (`data/missing_struts/octet_truss_9x9x9.json`), whose Y maps
+   to registered y with r=1.0000; registered coordinates are rotated, so the
+   layer cannot be found by thresholding registered y.
 
 2. **The `registered_jsons/` alignment is not exact — it carries a ~0.8% x-scale
    error**, ~5.6 voxels of drift across the specimen, against struts only ~4
-   voxels thick. Symptom: flagged fraction climbing with x (5% near x≈200 to 80%
-   near x≈720). Two fixes, both verified: sample with a cylinder radius ≥7 so a
-   drifted strut still falls inside, or refit an affine (mean node offset
-   2.13 → 0.87 vox).
+   voxels thick. Symptom: flagged fraction climbing with x. Measured for the
+   sphere method at N=2, far-x band against the rest: 27.6% vs ~0.9% at r=4,
+   9.6% at r=5, 2.2% at r=6, 0.87% at r=7, 0.80% vs 0.33–0.58% at r=8. **The
+   radius must be ≥7.** The alternative fix, still unused, is refitting an
+   affine (mean node offset 2.13 → 0.87 vox).
 
-3. **Cylinders must exclude the strut ends.** Twelve struts meet at a junction
-   and the blob stays bright when any one is absent, so a full-span cylinder can
-   never register an interior strut as empty — after excluding the bottom face
-   it found 1 strut in 17460. Trimming 25% off each end restores sensitivity.
+3. **Never sample at a strut's endpoints.** Twelve struts meet at a junction and
+   the blob stays bright when any one is absent, so an endpoint probe answers a
+   question about the junction. The cylinder detector needed `--end-trim` for
+   this (untrimmed it found 1 strut in 17460); the bisection points are interior
+   by construction.
 
-  Statistics that do *not* work, both verified on real data: the cylinder **mean
-  intensity** (a solid/background mixture, so a healthy strut averages near the
-  volume Otsu itself — flags 35% at r=3, 50% at r=5), and **Otsu on the derived
-  area distribution** (modes are ~3%/97%, so it lands mid-population and flags
-  48%). Segment first at the volume Otsu, then count; cut on design geometry.
+4. **Junction material reaches ~12 voxels along an absent strut's own axis**
+   (33% of probes lit at 6 voxels, 2.3% at 10, 0% at 14). This is why a probe
+   near a strut's end reports on its junction, and it is the quantity
+   `cap_voxels` exists to clear.
+
+   It used to be a hard ceiling on the *bisection count*. With a sphere the same
+   radius had to absorb the drift (needs r ≥ 7) and stay out of the junctions;
+   N=2's outer points sat 14.0 voxels out and would have needed r < 2, so **no
+   radius did both** and the count was pinned to 1. That conclusion was correct
+   about spheres and is **not** a law about probes in general — it was the
+   motivation for the cap, which trims along the axis while the radius keeps
+   working perpendicular to it. Both demands are now satisfiable at once, and
+   the sweep above measures the cap that does it.
+
+**This scan detects absence over the scored span, not integrity.** Two things
+read as `present`, and a clean result is not evidence against either:
+
+- **Thin struts.** A maximum saturates regardless of the probe's shape. Not
+  detected, and not something the retired cylinder's cross-section was ever
+  validated to catch.
+- **A break inside an end cap.** The caps are scored by nothing. This is the
+  price of clearing the junction bleed, and the reason `cap_voxels` should be
+  the smallest value that works rather than a generous one.
+
+Breaks in the scored span *are* now visible, as `partial`. That class is real at
+the shipped setting — check `n_segments_per_strut` is 3 — but it is evidence
+rather than a verdict: junction bleed from too small a cap populates it too.
+
+Statistics that do *not* work, both verified on real data during the cylinder
+era and still worth not re-trying: the cylinder **mean intensity** (a
+solid/background mixture, so a healthy strut averages near the volume Otsu
+itself — flags 35% at r=3, 50% at r=5), and **Otsu on a derived per-strut
+distribution** (modes are ~3%/97%, so it lands mid-population and flags 48%).
+Cut against the full-volume Otsu, never against a statistic derived from the
+lattice.
