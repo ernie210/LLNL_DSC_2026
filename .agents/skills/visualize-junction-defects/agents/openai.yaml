@@ -1,4 +1,4 @@
 interface:
   display_name: "Visualize Junction Defects"
-  short_description: "Explore 3D lattice junction defects live"
-  default_prompt: "Use $visualize-junction-defects to publish this scan-junction output directory as a 3D Crosshair dashboard with a defect-count bar graph."
+  short_description: "Explore junction defects in an interactive lattice"
+  default_prompt: "Use $visualize-junction-defects to publish this junction scan as an interactive Crosshair dashboard."

@@ -15,6 +15,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
+import numpy as np
+
+from project_crosshair.common import report_number, safe_scan_name
+
 
 REQUIRED_COLUMNS = {
     "junction_id", "x", "y", "z", "intensity", "degree", "dark",
@@ -57,6 +61,7 @@ class Dashboard:
     summary_text: str
     counts: dict[str, int]
     has_wireframe: bool
+    classification_note: str
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -75,14 +80,18 @@ def _registered_path(
         provenance = summary.get("registered_json")
         candidate = provenance.get("path") if isinstance(provenance, dict) else provenance
     if candidate is None:
-        report = scan_dir / "junction_scan_report.md"
-        if report.is_file():
+        reports = [
+            scan_dir / "lattice_scan_report.md",
+            scan_dir / "junction_scan_report.md",
+        ]
+        report = next((path for path in reports if path.is_file()), None)
+        if report is not None:
             match = re.search(
-                r"^- Registered JSON:\s*`([^`]+)`",
+                r"^\s*(?:-\s*)?Registered JSON:\s*`?([^`\r\n]+)`?\s*$",
                 report.read_text(encoding="utf-8"),
                 flags=re.MULTILINE,
             )
-            candidate = match.group(1) if match else None
+            candidate = match.group(1).strip() if match else None
     if candidate is None:
         return None
     path = Path(candidate).expanduser()
@@ -101,26 +110,32 @@ def _load_lattice(path: Path) -> tuple[list[list[float]], list[tuple[int, int]]]
     junctions, struts = data.get("junctions"), data.get("struts")
     if not isinstance(junctions, list) or not isinstance(struts, list):
         raise ValueError(f"{path} must contain junctions and struts lists")
-    positions: list[list[float]] = []
-    entry_to_node: list[int] = []
-    lookup: dict[tuple[float, float, float], int] = {}
+    entry_positions: list[list[float]] = []
     for expected_id, entry in enumerate(junctions):
         if entry.get("id") != expected_id:
             raise ValueError(f"junction ids in {path} must be 0..N-1")
-        position = tuple(float(value) for value in entry["position"])
+        position = [float(value) for value in entry["position"]]
         if len(position) != 3:
             raise ValueError(f"junction {expected_id} needs an [x, y, z] position")
-        node = lookup.get(position)
-        if node is None:
-            node = len(positions)
-            lookup[position] = node
-            positions.append(list(position))
-        entry_to_node.append(node)
+        entry_positions.append(position)
+
+    # Match the detector's merge ordering exactly. np.unique sorts the rounded
+    # coordinate keys lexicographically; assigning ids in first-seen JSON order
+    # makes otherwise correct strut CSV endpoint ids fail validation.
+    position_array = np.asarray(entry_positions, dtype=float)
+    keys, entry_to_node = np.unique(
+        np.round(position_array, 3), axis=0, return_inverse=True
+    )
+    sums = np.zeros((len(keys), 3), dtype=float)
+    np.add.at(sums, entry_to_node, position_array)
+    counts = np.bincount(entry_to_node, minlength=len(keys))[:, None]
+    positions = (sums / counts).tolist()
+
     edges = []
     for strut in struts:
         edge = (
-            entry_to_node[int(strut["junction0"])],
-            entry_to_node[int(strut["junction1"])],
+            int(entry_to_node[int(strut["junction0"])]),
+            int(entry_to_node[int(strut["junction1"])]),
         )
         if edge[0] != edge[1]:
             edges.append(edge)
@@ -240,14 +255,40 @@ def _write_counts(path: Path, counts: dict[str, int]) -> None:
                 )
 
 
+def infer_junction_radius(scan_dir: Path, explicit: int | None = None) -> int:
+    """Choose a radius without silently selecting among sweep outputs."""
+    if explicit is not None:
+        if explicit <= 0:
+            raise ValueError("junction radius must be positive")
+        return explicit
+    manifest = scan_dir / "junction_defect_classification.json"
+    if manifest.is_file():
+        value = _read_json(manifest).get("baseline_radius")
+        if value is not None:
+            return int(value)
+    reported = report_number(scan_dir, "Junction sampling radius")
+    if reported is not None:
+        return int(reported)
+    radii = sorted({
+        int(match.group(1))
+        for path in scan_dir.glob("junction_scan_r*_summary.json")
+        if (match := re.fullmatch(r"junction_scan_r(\d+)_summary\.json", path.name))
+    })
+    if len(radii) == 1:
+        return radii[0]
+    if not radii:
+        raise FileNotFoundError("no junction scan summary files found")
+    raise ValueError(f"multiple junction radii are available {radii}; pass --radius")
+
 def prepare_crosshair_data(
-    scan_dir: str | Path, *, radius: int = 8,
+    scan_dir: str | Path, *, radius: int | None = None,
     registered_json: str | Path | None = None,
 ) -> Dashboard:
     """Validate a scan directory and prepare Crosshair reference CSVs."""
     directory = Path(scan_dir).expanduser().resolve()
     if not directory.is_dir():
         raise FileNotFoundError(f"scan directory not found: {directory}")
+    radius = infer_junction_radius(directory, radius)
     csv_path = directory / f"junction_scan_r{radius}.csv"
     summary_path = directory / f"junction_scan_r{radius}_summary.json"
     if not csv_path.is_file() or not summary_path.is_file():
@@ -300,11 +341,11 @@ def prepare_crosshair_data(
            if has_wireframe else "No registered JSON was available; nodes only.")
     )
     digest = hashlib.sha1(str(directory).encode()).hexdigest()[:8]
-    safe_name = re.sub(r"[^a-zA-Z0-9_-]+", "-", directory.name).strip("-")
+    safe_name = safe_scan_name(directory)
     return Dashboard(
         f"junction-defects-{safe_name}-r{radius}", f"junction-defects-{digest}-r{radius}",
         directory, output_dir, radius, nodes, wireframe, counts_file, summary_text,
-        counts, has_wireframe,
+        counts, has_wireframe, classification_note,
     )
 
 
@@ -431,7 +472,7 @@ def _parser() -> argparse.ArgumentParser:
         description="Publish scan-junction outputs as a Crosshair dashboard."
     )
     parser.add_argument("scan_dir", type=Path)
-    parser.add_argument("--radius", type=int, default=8)
+    parser.add_argument("--radius", type=int)
     parser.add_argument("--registered-json", type=Path)
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument(
@@ -459,7 +500,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
-
-
-

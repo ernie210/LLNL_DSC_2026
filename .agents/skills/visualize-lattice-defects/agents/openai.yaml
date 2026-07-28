@@ -1,0 +1,4 @@
+interface:
+  display_name: "Visualize Lattice Defects"
+  short_description: "Explore junction and strut defects together"
+  default_prompt: "Use $visualize-lattice-defects to publish this completed lattice scan as an interactive Crosshair dashboard."

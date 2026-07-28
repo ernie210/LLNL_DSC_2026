@@ -1,0 +1,27 @@
+---
+name: visualize-lattice-defects
+description: Publish completed junction and strut scan outputs together as one interactive Crosshair dashboard with a shared registered 3D lattice, both finding layers, separate count charts, and a combined summary. Use after scan-lattice when both junction_scan_r* and strut_scan_r*_c* result pairs exist in one output directory.
+---
+
+# Visualize Lattice Defects
+
+Combine existing junction and strut findings spatially without rescanning, changing classifications, or creating a unified manifest.
+
+## Workflow
+
+1. Read the `crosshair` skill completely.
+2. Confirm the directory contains both scan types. If one is missing, stop and use `visualize-junction-defects` or `visualize-strut-defects` instead.
+3. Let the publisher infer reviewed/final parameters only when unambiguous, or pass the selected sweep values explicitly:
+
+   ```powershell
+   python -m project_crosshair.visualize_lattice_defects <scan-dir> --snapshot
+   ```
+
+   Optional selectors are `--junction-radius <R>`, `--strut-radius <R>`, `--cap-voxels <C>`, and `--registered-json "<path>"`.
+4. Preserve junction classifications from `junction_defect_classification.json`. Preserve strut CSV status and enrich it only from existing systematic/stochastic strut issue JSON files.
+5. Inspect the snapshot. Confirm that junction nodes and strut lines align in the same registered frame, each legend layer toggles cleanly, separate count charts are readable, and the shared summary records all selected parameters.
+6. Report the Crosshair URL, junction radius, strut radius, cap, classification sources, both finding counts, `<scan-dir>/crosshair/`, and snapshot path.
+
+## Display Contract
+
+Create a 3x2 view: one wide integrated 3D panel, junction and strut count charts side by side, and a full-width shared summary. Keep arrays file-backed. Never describe an unreviewed candidate as a confirmed defect.
