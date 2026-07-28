@@ -1,146 +1,155 @@
 # Strut flagging criteria
 
-How `src/strut_cylinder_segmentation.py` decides that a nominal strut is a
-missing candidate. Line references are to that file.
+How `src/strut_scan.py` decides that a nominal strut is missing or partial, and
+what the two classes are worth. This replaces the sphere-at-points detector that
+previously lived in the same module; the comparison between the two is recorded
+at the bottom.
 
 ## The criterion
 
-One threshold on one derived quantity (`:428-429`):
+Wrap a cylinder of `radius` around each strut's junction-to-junction axis, cut
+`cap_voxels` off each end, tile what remains into abutting segments, and take
+the brightest voxel in each. A segment is **dark** when that maximum falls below
+the **full-volume Otsu threshold**.
+
+```
+n_bisections = 1:   -[==========]-        1 segment
+n_bisections = 2:   -[===|===|===]-       3 segments
+n_bisections = 3:   -[=|=|=|=|=|=|=]-     7 segments
+
+-  = end cap, excluded from every segment
+[] = the scored span
+```
+
+| Dark segments | Class |
+|---|---|
+| all | `missing` |
+| some but not all | `partial` |
+| none | `present` |
+
+`n` bisections leave `2**n - 1` equal segments. **The MCP tool
+`scan_lattice_struts` fixes `n_bisections = 2`**, so three segments, leaving
+`radius` and `cap_voxels` as the caller's two parameters.
+
+There is no derived quantity, no per-strut normalization, and no cut fitted to
+the data — the threshold is the same full-volume Otsu the junction detector
+uses, measured where the balanced-bimodal assumption actually holds (11.3%
+material on this scan, threshold 40049).
+
+## The two free parameters
+
+| Parameter | Default | Axis it acts on | What it answers |
+|---|---|---|---|
+| `radius` | 8 | perpendicular to the strut | residual registration drift |
+| `cap_voxels` | 14 | along the strut | the endpoint junctions' own material |
+
+**That separation is the entire reason for the shape.** The predecessor sampled
+*points* along the span with a sphere, which forced one radius to answer both
+questions at once:
+
+- **Drift pushes the radius up.** The `registered_jsons/` alignment carries a
+  ~0.8% x-scale error, ~5.6 voxels of drift across the specimen, against struts
+  only ~4 voxels thick. Below radius 7 the residual reads as absence and the
+  flagged fraction climbs with x (27.6% in the far-x band at radius 4, 0.80% at
+  radius 8).
+- **Junction reach pushes it down.** Twelve struts meet at a junction and the
+  blob stays bright when any one is absent, so a probe reaching into it reports
+  on the junction. Walking outward along a *known-absent* strut's own axis, the
+  fraction of probes above Otsu: 77.0% at 2 voxels, 59.8% at 4, 33.3% at 6,
+  11.5% at 8, 2.3% at 10, 0.6% at 12, 0.0% at 14.
+
+With a sphere those collide. At two bisections the outer points sit 14.0 voxels
+from a junction and would need `radius < 2`; the drift needs `radius ≥ 7`. No
+value satisfied both, so the bisection count was pinned to 1 and the `partial`
+class was structurally unreachable. The cap dissolves the conflict: it trims
+along the axis, where only the junction reach lives, while the radius keeps
+working perpendicular to it.
+
+### Measuring the cap directly
+
+The reference scan has 24 struts incident to the two confirmed missing junctions
+(merged ids 513 and 2682). All 24 are genuinely absent, so all 24 *should* read
+`missing`; any that read `partial` are being lit by their own junction. That
+makes them a direct readout of how far the bleed reaches. At `radius = 8`:
+
+| `cap_voxels` | 6 | 8 | 10 | 12 | **14** | 16 | 20 |
+|---|---|---|---|---|---|---|---|
+| confirmed struts reading `missing` | 3/24 | 7/24 | 13/24 | 21/24 | **24/24** | 24/24 | 24/24 |
+| total `missing` | 305 | 323 | 362 | 397 | **417** | 422 | 427 |
+| total `partial` | 128 | 112 | 74 | 38 | **23** | 18 | 10 |
+
+The bleed is gone at 14 and not before, which is exactly where the probe-lit
+fraction above reaches zero. **14 is the smallest cap that clears it**, and it
+is the default for that reason. Going further is not free: every voxel of cap is
+span no longer scored, and a break inside a cap is invisible.
+
+### Measuring the radius
+
+At `cap_voxels = 14`:
+
+| `radius` | 6 | 7 | **8** | 10 |
+|---|---|---|---|---|
+| confirmed struts reading `missing` | 24/24 | 24/24 | **24/24** | 21/24 |
+| total `missing` | 424 | 419 | **417** | 400 |
+| total `partial` | 58 | 26 | **23** | 34 |
+| `missing` not seen by the sphere baseline | 3 | 0 | **0** | 0 |
+
+Radius 6 is too narrow: the drift leaves material outside the cylinder, which
+shows up both as extra partials (58) and as 3 struts flagged `missing` that a
+sphere at the same radius found material in. Radius 10 is too wide in the other
+direction — it reaches sideways far enough to pick up neighbouring material and
+loses 3 of the 24 confirmed struts. Radius 8 is the junction phase's radius and
+sits in the flat middle.
+
+x-band `missing` fractions at r=8, cap=14 are 2.24 / 2.35 / 1.82 / 2.64%, so no
+drift gradient survives.
+
+## What this statistic cannot see
+
+- **A thin strut.** A maximum saturates, so a strut printed under-thickness
+  still has a bright voxel in every segment. Separate defect class, not detected.
+- **A break inside a cap.** The caps are scored by nothing. This is the price of
+  clearing the junction bleed and the reason `cap_voxels` should be the smallest
+  value that works rather than a generous one.
+
+A clean result bounds *absence over the scored span*, and must not be reported
+as evidence against either of the above.
+
+## Comparison against the sphere-at-midpoint detector
+
+Both on the full `0point5dash1` lattice (18468 struts, no exclusions), at
+`radius = 8`. The sphere configuration is the retired shipped one: a single
+sample point at the midpoint.
+
+| | flagged | missing | partial |
+|---|---|---|---|
+| sphere, midpoint, r=8 (retired) | 429 | 429 | — (unreachable) |
+| **cylinder, r=8, cap=14, 3 segments (shipped)** | **440** | **417** | **23** |
+
+- **The cylinder flags every strut the sphere flagged — 429 of 429 — at every
+  `(radius, cap)` pair in the sweep.** Nothing the old detector found is lost at
+  any setting, which is what makes the cap safe to tune.
+- **The cylinder's `missing` set is a strict subset of the sphere's.** At r=8 no
+  strut is called `missing` by the cylinder and `present` by the sphere. The 12
+  struts the sphere called `missing` and the cylinder calls `partial` have
+  material somewhere off the midpoint — precisely what a single sample point
+  could not see.
+- **11 further struts read `partial` with a bright midpoint**, so the sphere
+  called them `present` outright. These are the new sensitivity.
+- All **24 struts incident to the confirmed missing junctions** read `missing`.
+- The machined bottom face is rediscovered unprompted: **328 of the 417 missing
+  struts** have an endpoint in the 171-junction dark component.
+
+A `partial` is evidence, not a verdict. Two things produce it — an end segment
+lit by junction bleed (cap too short) and a genuine mid-span break — and they
+are told apart by looking, with `visualize_lattice_element`. Raising the cap
+converts the first kind to `missing` and leaves the second alone.
+
+Reproduce with:
 
 ```python
-cut = args.area_fraction * NOMINAL_CROSS_SECTION_VOXELS   # 0.25 × 12.26 = 3.06 vox²
-missing_mask = area < cut
+from strut_scan import scan_struts, summarize_strut_scan
+result = scan_struts(volume, registered_json_path, radius=8, cap_voxels=14)
 ```
 
-A strut is flagged when it carries **less than 25% of its nominal design
-cross-section**.
-
-## How `area` is computed
-
-### 1. Segment the volume once (`:382-383`)
-
-```python
-otsu_threshold = threshold_otsu(volume)      # 40049 for this scan
-segmentation = volume >= otsu_threshold      # 11.30% of voxels are material
-```
-
-This is the only place the Otsu threshold is used, and it acts on **voxel
-intensities**.
-
-### 2. Rasterize a cylinder along each strut (`cylinder_mask`, `:139-146`)
-
-Endpoints `p0`, `p1` are the strut's two junctions from the registered JSON,
-`u` is the unit vector along the strut, `L` its length, and `d` the offset of a
-candidate voxel from `p0`. A voxel is inside when both hold:
-
-```
-radial = |d - (d·u)u|  <=  radius
-end_trim·L  <=  d·u  <=  (1 - end_trim)·L
-```
-
-The search is confined to the bounding box of the endpoints expanded by
-`radius` and clipped to the volume.
-
-### 3. Count and normalize (`:169-180`)
-
-```python
-sampled_lengths = ‖end - start‖ * (1 - 2*end_trim)
-area = n_segmented / sampled_lengths
-```
-
-Dividing by the length *actually sampled* makes `area` a mean cross-section in
-vox², so it stays comparable across both radius and trim settings.
-
-## Where the nominal cross-section comes from
-
-`NOMINAL_CROSS_SECTION_VOXELS = π·(0.1·39.5/2)² = 12.26 vox²` (`:79`). It is
-built from two inputs, one read from the data and one inferred.
-
-### Thickness: read from the JSON
-
-Every strut in the lattice JSON carries `thickness: 0.1`, in design units. The
-set of distinct values across all 18468 struts is exactly `{0.1}`, so this is a
-single global constant rather than a per-strut property.
-
-### Scale: inferred from strut lengths
-
-No file states voxels-per-design-unit, so it is derived from the ratio of
-registered to nominal strut length. Both JSONs list the same struts in the same
-id order:
-
-```
-nominal length    = 1.4142 design units   (a √2 face diagonal, identical for all struts)
-registered length = 55.846 voxels         (identical for all struts)
-scale             = 55.846 / 1.4142 = 39.4888 voxels per design unit
-```
-
-The ratio is the same for every strut (min = max), as expected for a similarity
-registration. The script hardcodes this as `39.5`.
-
-### Conversion
-
-Reading `thickness` as a **diameter**:
-
-```
-diameter = 0.1 × 39.5 = 3.95 voxels
-area     = π × (3.95 / 2)² = 12.25 vox²
-```
-
-## Caveats on the nominal cross-section
-
-Both of the following move the cut, so they are worth knowing before trusting a
-flagged count.
-
-**Diameter-vs-radius is an inference, not stated in the JSON.** If `thickness`
-were a radius, the nominal area would be 48.99 vox² — exactly 4× larger — and
-the 25% cut would move from 3.06 to 12.25 vox². Two observations support the
-diameter reading:
-
-- The measured median area at radius 3 was 14.6 vox², close to 12.25 and nowhere
-  near 49.
-- A strut of radius 3.95 could not fit inside a radius-3 cylinder at all, yet
-  those cylinders were plainly capturing whole struts.
-
-**The 39.5 scale is a hardcoded literal.** The true ratio is 39.4888, so the
-constant carries ~0.03% error, which is negligible here. The real hazard is that
-it is fixed: on a lattice with different unit-cell spacing, or a scan at
-different resolution, it would silently produce a wrong cut. Computing it at
-runtime as `registered_length / nominal_length` — both already loaded — would
-remove that failure mode.
-
-## Related but separate statistic
-
-`empty_mask = stats["n_segmented"] == 0` (`:431`) counts cylinders containing no
-material at all. It is reported alongside the flag count and is a strict subset
-of the flagged set, but it is **not** the flagging criterion.
-
-## Parameters that materially change the result
-
-| Parameter | Default | Effect |
-|---|---|---|
-| `--area-fraction` | 0.25 | The cut, as a fraction of nominal cross-section. |
-| `--end-trim` | **0.0** | Fraction of the span dropped at each end. |
-| `--radii` | 2 3 5 7 8 | Cylinder radii to sweep. |
-| `--keep-bottom-layer` | off | Include the machined-off bottom face. |
-
-Two of these are not optional in practice:
-
-- **`--end-trim` must be non-zero.** Twelve struts meet at a junction, and that
-  blob stays bright when any one of them is absent, so a full-span cylinder can
-  never register an interior strut as empty. With the bottom face excluded and
-  no trim, the detector found 1 flagged strut in 17460. `--end-trim 0.25`
-  restores sensitivity.
-- **Radius must be ≥7** to absorb the ~0.8% x-scale registration drift in the
-  `registered_jsons/` coordinates (~5.6 voxels across the specimen, against
-  struts only ~4 voxels thick).
-
-Because `end_trim` defaults to 0.0, reproducing the headline result requires
-passing it explicitly:
-
-```bash
-python src/strut_cylinder_segmentation.py \
-    --radii 8 --tiff-radius 8 --end-trim 0.25 --suffix _nobottom_trim25
-```
-
-That configuration gives 95 struts flagged (0.54%) and 87 fully empty (0.50%),
-against a 0.5% nominal of ~92 struts.
+or through the MCP tool `scan_lattice_struts`, which pins `n_bisections` to 2.
