@@ -1,0 +1,176 @@
+"""Tests for strut-only and combined lattice Crosshair publishers."""
+
+from __future__ import annotations
+
+import csv
+import json
+from pathlib import Path
+
+import pytest
+
+import mcp_server
+from project_crosshair.visualize_lattice_defects import (
+    build_panels as build_lattice_panels,
+    prepare_lattice_dashboard,
+)
+from project_crosshair.visualize_junction_defects import _load_lattice
+from project_crosshair.visualize_strut_defects import (
+    build_panels as build_strut_panels,
+    infer_strut_parameters,
+    prepare_strut_dashboard,
+)
+
+RADIUS = 3
+CAP = 8.0
+
+
+def test_lattice_loader_matches_detector_sorted_merged_ids(tmp_path: Path) -> None:
+    lattice_path = tmp_path / "registered.json"
+    lattice_path.write_text(json.dumps({
+        "junctions": [
+            {"id": 0, "position": [10, 0, 0]},
+            {"id": 1, "position": [0, 0, 0]},
+            {"id": 2, "position": [10, 0, 0]},
+            {"id": 3, "position": [5, 0, 0]},
+        ],
+        "struts": [
+            {"junction0": 1, "junction1": 3},
+            {"junction0": 0, "junction1": 3},
+        ],
+    }))
+
+    positions, edges = _load_lattice(lattice_path)
+
+    assert positions == [[0, 0, 0], [5, 0, 0], [10, 0, 0]]
+    assert edges == [(0, 1), (2, 1)]
+
+
+def _scan_both(lattice, output_dir: Path) -> None:
+    junction_result = mcp_server.scan_lattice_junctions(
+        str(lattice.volume_path), str(lattice.registered_json_path),
+        str(output_dir), radius=RADIUS,
+    )
+    strut_result = mcp_server.scan_lattice_struts(
+        str(lattice.volume_path), str(lattice.registered_json_path),
+        str(output_dir), radius=RADIUS, cap_voxels=CAP,
+    )
+    assert "Error" not in junction_result
+    assert "Error" not in strut_result
+
+
+def test_prepares_true_strut_lines_and_raw_candidates(strut_lattice, tmp_path: Path) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    assert (dashboard.radius, dashboard.cap_voxels) == (RADIUS, CAP)
+    assert dashboard.counts["missing_candidate"] == 1
+    assert dashboard.counts["partial_candidate"] == 1
+    assert dashboard.counts["systematic_missing_strut"] == 0
+    with dashboard.lines_file.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 3 * strut_lattice.n_struts
+    missing_rows = [
+        row for row in rows
+        if int(row["strut_id"]) == strut_lattice.missing_strut_id
+    ]
+    assert {row["classification"] for row in missing_rows} == {"missing_candidate"}
+    assert "Endpoints:" in missing_rows[0]["hover_text"]
+
+
+def test_issue_files_enrich_struts_without_a_unified_manifest(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    issue_path = output_dir / "strut_scan_systematic_removed_face.json"
+    issue_path.write_text(json.dumps({
+        "struts": [{"strut_id": strut_lattice.missing_strut_id}]
+    }))
+
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    assert dashboard.counts["systematic_missing_strut"] == 1
+    assert dashboard.counts["missing_candidate"] == 0
+    assert issue_path.name in dashboard.classification_note
+    assert "Systematic strut defect,1" in dashboard.counts_file.read_text()
+
+
+def test_unknown_issue_id_is_rejected(strut_lattice, tmp_path: Path) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    (output_dir / "strut_scan_stochastic_bad.json").write_text(
+        json.dumps({"strut_ids": [strut_lattice.n_struts + 10]})
+    )
+
+    with pytest.raises(ValueError, match="unknown strut ids"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
+
+
+def test_parameter_inference_refuses_ambiguous_sweeps(tmp_path: Path) -> None:
+    for stem in ("strut_scan_r3_c8", "strut_scan_r4_c8"):
+        (tmp_path / f"{stem}_summary.json").write_text("{}")
+
+    with pytest.raises(ValueError, match="multiple strut parameter pairs"):
+        infer_strut_parameters(tmp_path)
+    assert infer_strut_parameters(tmp_path, radius=3) == (3, 8.0)
+
+
+def test_strut_panels_have_3d_lines_bar_and_summary(strut_lattice, tmp_path: Path) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    lattice, counts, summary = build_strut_panels(dashboard)
+
+    assert lattice["col_span"] == 2
+    assert all(trace["type"] == "scatter3d" for trace in lattice["spec"]["data"])
+    assert lattice["spec"]["layout"]["scene"]["aspectmode"] == "data"
+    assert counts["spec"]["data"][0]["type"] == "bar"
+    assert counts["spec"]["layout"]["yaxis"]["title"]["text"] == "Number of struts"
+    assert summary["type"] == "markdown"
+
+
+def test_combined_dashboard_integrates_both_element_types(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    dashboard = prepare_lattice_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    lattice, junction_counts, strut_counts, summary = build_lattice_panels(dashboard)
+
+    names = {trace["name"] for trace in lattice["spec"]["data"]}
+    assert "Present" in names
+    assert "Present strut" in names
+    assert "Missing strut candidate" in names
+    assert lattice["col_span"] == 2
+    assert junction_counts["row"] == 2 and junction_counts["col"] == 1
+    assert strut_counts["row"] == 2 and strut_counts["col"] == 2
+    assert summary["row"] == 3 and summary["col_span"] == 2
+    assert "does not create or modify classification data" in dashboard.summary_text
+
+
+def test_combined_dashboard_requires_both_scan_types(strut_lattice, tmp_path: Path) -> None:
+    output_dir = tmp_path / "scan"
+    result = mcp_server.scan_lattice_junctions(
+        str(strut_lattice.volume_path), str(strut_lattice.registered_json_path),
+        str(output_dir), radius=RADIUS,
+    )
+    assert "Error" not in result
+
+    with pytest.raises(FileNotFoundError, match="no strut scan summary files"):
+        prepare_lattice_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
