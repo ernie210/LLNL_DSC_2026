@@ -247,6 +247,7 @@ def scan_lattice_junctions(
         volume = _load_volume(volume_input)
         result = scan_junctions(volume, registered_path, radius=radius)
         summary = summarize_scan(result)
+        _add_scan_provenance(summary, volume_input, registered_path, volume)
 
         output_directory.mkdir(parents=True, exist_ok=True)
         csv_path = write_junction_csv(
@@ -355,6 +356,7 @@ def scan_lattice_struts(
             n_bisections=STRUT_BISECTIONS,
         )
         summary = summarize_strut_scan(result)
+        _add_scan_provenance(summary, volume_input, registered_path, volume)
 
         output_directory.mkdir(parents=True, exist_ok=True)
         stem = f"strut_scan_r{result.radius}_c{_format_cap(result.cap_voxels)}"
@@ -669,6 +671,23 @@ def _load_volume(path: Path) -> np.ndarray:
         volume = tifffile.imread(path)
     _validate_3d_array(volume, path)
     return volume
+
+
+def _add_scan_provenance(
+    summary: dict,
+    volume_path: Path,
+    registered_json_path: Path,
+    volume: np.ndarray,
+) -> None:
+    """Attach backward-compatible input provenance to a scan summary."""
+    summary["volume"] = {
+        "path": str(volume_path.resolve()),
+        "shape_zyx": [int(value) for value in volume.shape],
+        "dtype": str(volume.dtype),
+    }
+    summary["registered_json"] = {
+        "path": str(registered_json_path.resolve()),
+    }
 
 
 def _validate_npy_input(filepath: str) -> Path:

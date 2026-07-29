@@ -14,14 +14,14 @@ Publish one junction scan without modifying its CSV, summary, report, registered
 3. Run from the repository root:
 
    ```powershell
-   python -m project_crosshair.visualize_junction_defects <scan-dir> --snapshot
+   python -m project_crosshair.visualize_junction_defects <scan-dir> --snapshot --interactive
    ```
 
-   Add `--radius <R>` to select a sweep result and `--registered-json "<path>"` when provenance is unavailable.
+   Add `--radius <R>` to select a sweep result, `--registered-json "<path>"` when lattice provenance is unavailable, and `--volume "<path>"` when the CT volume cannot be inferred. Keep the command open while using the click-to-inspect viewer; stop it with Ctrl+C.
 4. Treat the existing `junction_defect_classification.json` as the reviewed source when present. Without it, keep dark nodes labelled as candidates.
 5. Inspect the saved snapshot. Confirm that nodes and struts share a coordinate frame, findings stand out, labels distinguish reviewed defects from candidates, axes use voxel units, and counts are readable.
 6. Report the Crosshair URL, radius, classification source, displayed counts, `<scan-dir>/crosshair/`, and snapshot path. State plainly when registered geometry or reviewed classifications were unavailable.
 
 ## Display Contract
 
-Create a 2x2 view: a wide registered 3D lattice on the first row, junction counts below left, and a scan summary below right. Keep all large arrays file-backed and include junction ID, coordinates, intensity, degree, component size, classification, region, and review note in hover text.
+Create a 2x2 view: the registered 3D lattice at upper left, an on-demand cropped axial CT page stack at upper right, junction counts below left, and the scan summary below right. Every junction classification, including present nodes, must be clickable in `--interactive` mode. Keep large source arrays file-backed and include junction ID, coordinates, intensity, degree, component size, classification, region, and review note in hover text.

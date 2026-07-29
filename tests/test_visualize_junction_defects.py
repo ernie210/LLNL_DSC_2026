@@ -10,6 +10,7 @@ import mcp_server
 
 from project_crosshair.visualize_junction_defects import (
     build_panels,
+    junction_click_lookup,
     prepare_crosshair_data,
 )
 
@@ -41,6 +42,11 @@ def test_prepares_true_wireframe_and_unreviewed_candidate(
     assert dashboard.counts["confirmed_isolated_missing"] == 0
     assert dashboard.nodes_file.is_file()
     assert dashboard.counts_file.is_file()
+    summary = json.loads((output_dir / 'junction_scan_r8_summary.json').read_text())
+    assert Path(summary['volume']['path']) == synthetic_lattice.volume_path.resolve()
+    assert Path(summary['registered_json']['path']) == (
+        synthetic_lattice.registered_json_path.resolve()
+    )
     # One header plus two endpoints and a separator for every real strut.
     assert len(dashboard.wireframe_file.read_text().splitlines()) == (
         1 + 3 * synthetic_lattice.n_struts
@@ -94,15 +100,25 @@ def test_panels_include_3d_nodes_struts_bar_and_summary(
         registered_json=synthetic_lattice.registered_json_path,
     )
 
-    lattice, counts, summary = build_panels(dashboard)
+    lattice, detail, counts, summary = build_panels(dashboard)
 
-    assert lattice["col_span"] == 2
+    assert lattice["row"] == 1 and lattice["col"] == 1
     assert lattice["spec"]["data"][0]["name"] == "Registered struts"
     assert all(trace["type"] == "scatter3d" for trace in lattice["spec"]["data"])
     assert lattice["spec"]["layout"]["scene"]["aspectmode"] == "data"
     assert counts["spec"]["data"][0]["type"] == "bar"
     assert counts["spec"]["layout"]["yaxis"]["title"]["text"] == "Number of junctions"
+    assert detail["type"] == "markdown"
+    assert detail["row"] == 1 and detail["col"] == 2
     assert summary["type"] == "markdown"
+    click_lookup = junction_click_lookup(dashboard)
+    assert 0 not in click_lookup  # registered wireframe is not selectable
+    clicked_ids = {
+        element_id
+        for lookup in click_lookup.values()
+        for element_id in lookup.element_ids
+    }
+    assert clicked_ids == set(range(synthetic_lattice.n_junctions))
 def test_report_path_fallback_and_incomplete_manifest_stay_visible(
     synthetic_lattice, tmp_path: Path
 ) -> None:

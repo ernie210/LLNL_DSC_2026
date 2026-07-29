@@ -13,6 +13,13 @@ from pathlib import Path
 from typing import Any
 
 from project_crosshair.common import publish_panels, report_number, safe_scan_name
+from project_crosshair.element_slice_viewer import (
+    ElementSliceRenderer,
+    TraceElementLookup,
+    detail_placeholder,
+    listen_for_element_clicks,
+    resolve_volume_path,
+)
 from project_crosshair.visualize_junction_defects import (
     _load_lattice,
     _read_json,
@@ -58,6 +65,10 @@ class StrutDashboard:
     summary_text: str
     counts: dict[str, int]
     classification_note: str
+    volume_path: Path | None
+    positions: tuple[tuple[float, float, float], ...]
+    edges: tuple[tuple[int, int], ...]
+    element_ids_by_classification: dict[str, tuple[int, ...]]
 
 
 def _format_cap(value: float) -> str:
@@ -178,8 +189,11 @@ def _write_strut_lines(
     positions: list[list[float]],
     edges: list[tuple[int, int]],
     issues: dict[int, tuple[str, str]],
-) -> dict[str, int]:
+) -> tuple[dict[str, int], dict[str, tuple[int, ...]]]:
     counts = dict.fromkeys(CLASSIFICATIONS, 0)
+    ids_by_classification: dict[str, list[int]] = {
+        classification: [] for classification in CLASSIFICATIONS
+    }
     fields = [
         "x", "y", "z", "strut_id", "junction0", "junction1",
         "midpoint", "min_intensity", "n_dark_segments", "n_segments",
@@ -210,6 +224,7 @@ def _write_strut_lines(
                 }[status]
                 issue = ""
             counts[classification] += 1
+            ids_by_classification[classification].append(strut_id)
             label = LABELS[classification]
             midpoint = f"({row['x']}, {row['y']}, {row['z']})"
             hover = (
@@ -217,7 +232,8 @@ def _write_strut_lines(
                 f"Midpoint: {midpoint}<br>Status: {status}<br>"
                 f"Minimum intensity: {float(row['min_intensity']):.0f}<br>"
                 f"Dark segments: {row['n_dark_segments']} / {row['n_segments']}<br>"
-                f"Classification: {label}<br>Issue: {issue or '—'}"
+                f"Classification: {label}<br>Issue: {issue or '—'}<br>"
+                "Click to inspect axial CT pages"
             )
             base = {
                 "strut_id": strut_id, "junction0": first, "junction1": second,
@@ -230,7 +246,10 @@ def _write_strut_lines(
             }
             for point in (positions[first], positions[second], ("", "", "")):
                 writer.writerow({**base, "x": point[0], "y": point[1], "z": point[2]})
-    return counts
+    return counts, {
+        classification: tuple(ids)
+        for classification, ids in ids_by_classification.items()
+    }
 
 
 def _write_counts(path: Path, counts: dict[str, int]) -> None:
@@ -248,6 +267,7 @@ def prepare_strut_dashboard(
     radius: int | None = None,
     cap_voxels: float | None = None,
     registered_json: str | Path | None = None,
+    volume: str | Path | None = None,
 ) -> StrutDashboard:
     """Validate strut outputs and prepare Crosshair reference CSVs."""
     directory = Path(scan_dir).expanduser().resolve()
@@ -292,8 +312,13 @@ def prepare_strut_dashboard(
     output_dir.mkdir(parents=True, exist_ok=True)
     lines_file = output_dir / f"strut_lines_r{radius}_c{_format_cap(cap_voxels)}.csv"
     counts_file = output_dir / f"strut_finding_counts_r{radius}_c{_format_cap(cap_voxels)}.csv"
-    counts = _write_strut_lines(lines_file, rows, positions, edges, issues)
+    counts, ids_by_classification = _write_strut_lines(
+        lines_file, rows, positions, edges, issues
+    )
     _write_counts(counts_file, counts)
+    volume_path = resolve_volume_path(
+        directory, explicit=volume, summaries=(summary,)
+    )
 
     candidates = counts["missing_candidate"] + counts["partial_candidate"]
     reviewed = counts["systematic_missing_strut"] + counts["stochastic_missing_strut"]
@@ -313,7 +338,9 @@ def prepare_strut_dashboard(
         f"strut-defects-{safe_name}-r{radius}-c{_format_cap(cap_voxels)}",
         f"strut-defects-{digest}-r{radius}-c{_format_cap(cap_voxels)}",
         directory, output_dir, radius, cap_voxels, lines_file, counts_file,
-        summary_text, counts, classification_note,
+        summary_text, counts, classification_note, volume_path,
+        tuple(tuple(value) for value in positions), tuple(edges),
+        ids_by_classification,
     )
 
 
@@ -338,6 +365,23 @@ def strut_traces(dashboard: StrutDashboard) -> list[dict[str, Any]]:
             "opacity": 0.22 if classification == "present" else 1.0,
         })
     return traces
+
+
+def strut_click_lookup(
+    dashboard: StrutDashboard, *, trace_offset: int = 0
+) -> dict[int, TraceElementLookup]:
+    """Map strut trace points, including separator rows, to strut ids."""
+    trace = trace_offset
+    result: dict[int, TraceElementLookup] = {}
+    for classification in CLASSIFICATIONS:
+        element_ids = dashboard.element_ids_by_classification[classification]
+        if not element_ids:
+            continue
+        result[trace] = TraceElementLookup(
+            'strut', element_ids, points_per_element=3
+        )
+        trace += 1
+    return result
 
 
 def _scene_layout() -> dict[str, Any]:
@@ -377,7 +421,7 @@ def build_panels(dashboard: StrutDashboard) -> list[dict[str, Any]]:
     lattice = {
         "panel_id": f"{dashboard.panel_prefix}-lattice",
         "title": "Registered 3D lattice and strut findings", "type": "plotly",
-        "row": 1, "col": 1, "col_span": 2, "base_dir": str(dashboard.output_dir),
+        "row": 1, "col": 1, "base_dir": str(dashboard.output_dir),
         "spec": {"data": strut_traces(dashboard), "layout": {
             "scene": _scene_layout(), "legend": {"orientation": "h", "y": 1.02},
             "margin": {"l": 0, "r": 0, "t": 35, "b": 0},
@@ -388,7 +432,8 @@ def build_panels(dashboard: StrutDashboard) -> list[dict[str, Any]]:
         "type": "markdown", "row": 2, "col": 2,
         "spec": {"text": dashboard.summary_text},
     }
-    return [lattice, strut_counts_panel(dashboard), summary]
+    detail = detail_placeholder(f'{dashboard.panel_prefix}-detail')
+    return [lattice, detail, strut_counts_panel(dashboard), summary]
 
 
 async def publish_dashboard(
@@ -412,6 +457,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--radius", type=int)
     parser.add_argument("--cap-voxels", type=float)
     parser.add_argument("--registered-json", type=Path)
+    parser.add_argument(
+        "--volume", type=Path,
+        help="CT .npy/.tif/.tiff used by the interactive element viewer.",
+    )
+    parser.add_argument(
+        "--interactive", action="store_true",
+        help="Keep running and update the axial CT panel after a click.",
+    )
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument(
         "--snapshot", nargs="?", const="crosshair/strut_defects_dashboard.png",
@@ -424,16 +477,50 @@ def main() -> None:
     args = _parser().parse_args()
     dashboard = prepare_strut_dashboard(
         args.scan_dir, radius=args.radius, cap_voxels=args.cap_voxels,
-        registered_json=args.registered_json,
+        registered_json=args.registered_json, volume=args.volume,
     )
+    if args.interactive and dashboard.volume_path is None:
+        raise FileNotFoundError(
+            "interactive viewing needs the scan volume; pass --volume or place "
+            "volume.npy in the scan directory"
+        )
     snapshot = args.snapshot
     if snapshot and not Path(snapshot).is_absolute():
         snapshot = dashboard.scan_dir / snapshot
-    url = asyncio.run(publish_dashboard(
-        dashboard, open_ui=not args.no_open, snapshot_path=snapshot,
-    ))
-    print(url)
-    print(f"Prepared reference data in {dashboard.output_dir}")
+    async def run() -> None:
+        from crosshair import client
+
+        baseline = await client.call("get_events") if args.interactive else None
+        url = await publish_dashboard(
+            dashboard, open_ui=not args.no_open, snapshot_path=snapshot,
+        )
+        print(url, flush=True)
+        print(f"Prepared reference data in {dashboard.output_dir}", flush=True)
+        if not args.interactive:
+            return
+        assert dashboard.volume_path is not None and baseline is not None
+        print("Interactive element viewer active; press Ctrl+C to stop.", flush=True)
+        renderer = ElementSliceRenderer(
+            dashboard.volume_path,
+            dashboard.positions,
+            list(dashboard.edges),
+            junction_radius=dashboard.radius,
+            strut_radius=dashboard.radius,
+            cap_voxels=dashboard.cap_voxels,
+        )
+        await listen_for_element_clicks(
+            view_name=dashboard.view_name,
+            lattice_panel_id=f"{dashboard.panel_prefix}-lattice",
+            detail_panel_id=f"{dashboard.panel_prefix}-detail",
+            click_lookup=strut_click_lookup(dashboard),
+            renderer=renderer,
+            since_seq=int(baseline["latest_seq"]),
+        )
+
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        print("Interactive element viewer stopped.")
 
 
 if __name__ == "__main__":

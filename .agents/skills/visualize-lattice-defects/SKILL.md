@@ -14,14 +14,14 @@ Combine existing junction and strut findings spatially without rescanning, chang
 3. Let the publisher infer reviewed/final parameters only when unambiguous, or pass the selected sweep values explicitly:
 
    ```powershell
-   python -m project_crosshair.visualize_lattice_defects <scan-dir> --snapshot
+   python -m project_crosshair.visualize_lattice_defects <scan-dir> --snapshot --interactive
    ```
 
-   Optional selectors are `--junction-radius <R>`, `--strut-radius <R>`, `--cap-voxels <C>`, and `--registered-json "<path>"`.
+   Optional selectors are `--junction-radius <R>`, `--strut-radius <R>`, `--cap-voxels <C>`, `--registered-json "<path>"`, and `--volume "<path>"`. Keep the command open while using the click-to-inspect viewer; stop it with Ctrl+C.
 4. Preserve junction classifications from `junction_defect_classification.json`. Preserve strut CSV status and enrich it only from existing systematic/stochastic strut issue JSON files.
 5. Inspect the snapshot. Confirm that junction nodes and strut lines align in the same registered frame, each legend layer toggles cleanly, separate count charts are readable, and the shared summary records all selected parameters.
 6. Report the Crosshair URL, junction radius, strut radius, cap, classification sources, both finding counts, `<scan-dir>/crosshair/`, and snapshot path.
 
 ## Display Contract
 
-Create a 3x2 view: one wide integrated 3D panel, junction and strut count charts side by side, and a full-width shared summary. Keep arrays file-backed. Never describe an unreviewed candidate as a confirmed defect.
+Create a 3x2 view: the integrated 3D lattice and an on-demand cropped axial CT page stack side by side, junction and strut count charts side by side, and a full-width shared summary. Every junction and strut classification, including present elements, must be clickable in `--interactive` mode. Keep large source arrays file-backed. Never describe an unreviewed candidate as a confirmed defect.
