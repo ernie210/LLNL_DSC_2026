@@ -18,6 +18,13 @@ from urllib.parse import urlencode
 import numpy as np
 
 from project_crosshair.common import report_number, safe_scan_name
+from project_crosshair.element_slice_viewer import (
+    ElementSliceRenderer,
+    TraceElementLookup,
+    detail_placeholder,
+    listen_for_element_clicks,
+    resolve_volume_path,
+)
 
 
 REQUIRED_COLUMNS = {
@@ -62,6 +69,10 @@ class Dashboard:
     counts: dict[str, int]
     has_wireframe: bool
     classification_note: str
+    volume_path: Path | None
+    positions: tuple[tuple[float, float, float], ...]
+    edges: tuple[tuple[int, int], ...]
+    element_ids_by_classification: dict[str, tuple[int, ...]]
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -219,7 +230,8 @@ def _write_nodes(
                 f"Intensity: {float(row['intensity']):.0f}<br>Degree: {row['degree']}<br>"
                 f"Component size: {row['component_size']}<br>Classification: {label}<br>"
                 f"Systematic region: {finding['region'] or '?'}<br>"
-                f"Review note: {finding['note'] or '?'}"
+                f"Review note: {finding['note'] or '?'}<br>"
+                "Click to inspect axial CT pages"
             )
             writer.writerow({
                 **{field: row[field] for field in fields[:7]},
@@ -283,6 +295,7 @@ def infer_junction_radius(scan_dir: Path, explicit: int | None = None) -> int:
 def prepare_crosshair_data(
     scan_dir: str | Path, *, radius: int | None = None,
     registered_json: str | Path | None = None,
+    volume: str | Path | None = None,
 ) -> Dashboard:
     """Validate a scan directory and prepare Crosshair reference CSVs."""
     directory = Path(scan_dir).expanduser().resolve()
@@ -306,6 +319,15 @@ def prepare_crosshair_data(
         raise ValueError("CSV row count does not match summary n_junctions")
 
     findings, classification_note = _classifications(directory, rows)
+    ids_by_classification: dict[str, list[int]] = {
+        classification: [] for classification in CLASSIFICATIONS
+    }
+    for row in rows:
+        junction_id = int(row['junction_id'])
+        classification = findings.get(
+            junction_id, {'classification': 'present'}
+        )['classification']
+        ids_by_classification[classification].append(junction_id)
     output_dir = directory / "crosshair"
     output_dir.mkdir(parents=True, exist_ok=True)
     nodes = output_dir / f"junction_nodes_r{radius}.csv"
@@ -322,7 +344,14 @@ def prepare_crosshair_data(
             raise ValueError("registered JSON merged-node count does not match scan CSV")
         _write_wireframe(wireframe, positions, edges)
     else:
+        positions = [
+            [float(row['x']), float(row['y']), float(row['z'])] for row in rows
+        ]
+        edges = []
         _write_wireframe(wireframe, [], [])
+    volume_path = resolve_volume_path(
+        directory, explicit=volume, summaries=(summary,)
+    )
 
     confirmed = counts["confirmed_isolated_missing"]
     systematic = counts["systematic_missing_region"]
@@ -345,15 +374,21 @@ def prepare_crosshair_data(
     return Dashboard(
         f"junction-defects-{safe_name}-r{radius}", f"junction-defects-{digest}-r{radius}",
         directory, output_dir, radius, nodes, wireframe, counts_file, summary_text,
-        counts, has_wireframe, classification_note,
+        counts, has_wireframe, classification_note, volume_path,
+        tuple(tuple(value) for value in positions), tuple(edges),
+        {
+            classification: tuple(ids)
+            for classification, ids in ids_by_classification.items()
+        },
     )
 
 
-def build_panels(dashboard: Dashboard) -> list[dict[str, Any]]:
-    """Build the three panel definitions without contacting Crosshair."""
-    base_dir = str(dashboard.output_dir)
+def junction_traces(
+    dashboard: Dashboard, *, include_wireframe: bool = True
+) -> list[dict[str, Any]]:
+    """Build registered strut and junction traces."""
     traces: list[dict[str, Any]] = []
-    if dashboard.has_wireframe:
+    if dashboard.has_wireframe and include_wireframe:
         traces.append({
             "type": "scatter3d", "mode": "lines", "name": "Registered struts",
             "x": {"$ref": {"file": dashboard.wireframe_file.name, "column": "x"}},
@@ -379,10 +414,35 @@ def build_panels(dashboard: Dashboard) -> list[dict[str, Any]]:
                 "opacity": 0.35 if classification == "present" else 1.0,
             },
         })
+    return traces
+
+
+def junction_click_lookup(
+    dashboard: Dashboard,
+    *,
+    include_wireframe: bool = True,
+    trace_offset: int = 0,
+) -> dict[int, TraceElementLookup]:
+    """Map junction trace indices to their ordered element ids."""
+    trace = trace_offset + int(dashboard.has_wireframe and include_wireframe)
+    result: dict[int, TraceElementLookup] = {}
+    for classification in CLASSIFICATIONS:
+        element_ids = dashboard.element_ids_by_classification[classification]
+        if not element_ids:
+            continue
+        result[trace] = TraceElementLookup('junction', element_ids)
+        trace += 1
+    return result
+
+
+def build_panels(dashboard: Dashboard) -> list[dict[str, Any]]:
+    """Build the four panel definitions without contacting Crosshair."""
+    base_dir = str(dashboard.output_dir)
+    traces = junction_traces(dashboard)
     lattice_panel = {
         "panel_id": f"{dashboard.panel_prefix}-lattice",
         "title": "Registered 3D lattice and junction findings", "type": "plotly",
-        "row": 1, "col": 1, "col_span": 2, "base_dir": base_dir,
+        "row": 1, "col": 1, "base_dir": base_dir,
         "spec": {"data": traces, "layout": {
             "scene": {
                 "xaxis": {"title": {"text": "x (voxels)"}},
@@ -418,7 +478,8 @@ def build_panels(dashboard: Dashboard) -> list[dict[str, Any]]:
         "type": "markdown", "row": 2, "col": 2,
         "spec": {"text": dashboard.summary_text},
     }
-    return [lattice_panel, counts_panel, summary_panel]
+    detail_panel = detail_placeholder(f'{dashboard.panel_prefix}-detail')
+    return [lattice_panel, detail_panel, counts_panel, summary_panel]
 
 
 async def publish_dashboard(
@@ -474,6 +535,14 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("scan_dir", type=Path)
     parser.add_argument("--radius", type=int)
     parser.add_argument("--registered-json", type=Path)
+    parser.add_argument(
+        "--volume", type=Path,
+        help="CT .npy/.tif/.tiff used by the interactive element viewer.",
+    )
+    parser.add_argument(
+        "--interactive", action="store_true",
+        help="Keep running and update the axial CT panel after a click.",
+    )
     parser.add_argument("--no-open", action="store_true")
     parser.add_argument(
         "--snapshot", nargs="?", const="crosshair/junction_defects_dashboard.png",
@@ -487,15 +556,48 @@ def main() -> None:
     args = _parser().parse_args()
     dashboard = prepare_crosshair_data(
         args.scan_dir, radius=args.radius, registered_json=args.registered_json,
+        volume=args.volume,
     )
+    if args.interactive and dashboard.volume_path is None:
+        raise FileNotFoundError(
+            "interactive viewing needs the scan volume; pass --volume or place "
+            "volume.npy in the scan directory"
+        )
     snapshot = args.snapshot
     if snapshot and not Path(snapshot).is_absolute():
         snapshot = dashboard.scan_dir / snapshot
-    url = asyncio.run(publish_dashboard(
-        dashboard, open_ui=not args.no_open, snapshot_path=snapshot,
-    ))
-    print(url)
-    print(f"Prepared reference data in {dashboard.output_dir}")
+    async def run() -> None:
+        from crosshair import client
+
+        baseline = await client.call("get_events") if args.interactive else None
+        url = await publish_dashboard(
+            dashboard, open_ui=not args.no_open, snapshot_path=snapshot,
+        )
+        print(url, flush=True)
+        print(f"Prepared reference data in {dashboard.output_dir}", flush=True)
+        if not args.interactive:
+            return
+        assert dashboard.volume_path is not None and baseline is not None
+        print("Interactive element viewer active; press Ctrl+C to stop.", flush=True)
+        renderer = ElementSliceRenderer(
+            dashboard.volume_path,
+            dashboard.positions,
+            list(dashboard.edges),
+            junction_radius=dashboard.radius,
+        )
+        await listen_for_element_clicks(
+            view_name=dashboard.view_name,
+            lattice_panel_id=f"{dashboard.panel_prefix}-lattice",
+            detail_panel_id=f"{dashboard.panel_prefix}-detail",
+            click_lookup=junction_click_lookup(dashboard),
+            renderer=renderer,
+            since_seq=int(baseline["latest_seq"]),
+        )
+
+    try:
+        asyncio.run(run())
+    except KeyboardInterrupt:
+        print("Interactive element viewer stopped.")
 
 
 if __name__ == "__main__":

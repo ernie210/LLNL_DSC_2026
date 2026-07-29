@@ -11,6 +11,7 @@ import pytest
 import mcp_server
 from project_crosshair.visualize_lattice_defects import (
     build_panels as build_lattice_panels,
+    lattice_click_lookup,
     prepare_lattice_dashboard,
 )
 from project_crosshair.visualize_junction_defects import _load_lattice
@@ -18,6 +19,7 @@ from project_crosshair.visualize_strut_defects import (
     build_panels as build_strut_panels,
     infer_strut_parameters,
     prepare_strut_dashboard,
+    strut_click_lookup,
 )
 
 RADIUS = 3
@@ -130,14 +132,22 @@ def test_strut_panels_have_3d_lines_bar_and_summary(strut_lattice, tmp_path: Pat
         output_dir, registered_json=strut_lattice.registered_json_path,
     )
 
-    lattice, counts, summary = build_strut_panels(dashboard)
+    lattice, detail, counts, summary = build_strut_panels(dashboard)
 
-    assert lattice["col_span"] == 2
+    assert lattice["row"] == 1 and lattice["col"] == 1
     assert all(trace["type"] == "scatter3d" for trace in lattice["spec"]["data"])
     assert lattice["spec"]["layout"]["scene"]["aspectmode"] == "data"
     assert counts["spec"]["data"][0]["type"] == "bar"
     assert counts["spec"]["layout"]["yaxis"]["title"]["text"] == "Number of struts"
+    assert detail["type"] == "markdown"
+    assert detail["row"] == 1 and detail["col"] == 2
     assert summary["type"] == "markdown"
+    clicked_ids = {
+        element_id
+        for lookup in strut_click_lookup(dashboard).values()
+        for element_id in lookup.element_ids
+    }
+    assert clicked_ids == set(range(strut_lattice.n_struts))
 
 
 def test_combined_dashboard_integrates_both_element_types(
@@ -149,17 +159,25 @@ def test_combined_dashboard_integrates_both_element_types(
         output_dir, registered_json=strut_lattice.registered_json_path,
     )
 
-    lattice, junction_counts, strut_counts, summary = build_lattice_panels(dashboard)
+    lattice, detail, junction_counts, strut_counts, summary = build_lattice_panels(
+        dashboard
+    )
 
     names = {trace["name"] for trace in lattice["spec"]["data"]}
     assert "Present" in names
     assert "Present strut" in names
     assert "Missing strut candidate" in names
-    assert lattice["col_span"] == 2
+    assert lattice["row"] == 1 and lattice["col"] == 1
+    assert detail["row"] == 1 and detail["col"] == 2
     assert junction_counts["row"] == 2 and junction_counts["col"] == 1
+    assert junction_counts["spec"]["data"][0]["type"] == "bar"
     assert strut_counts["row"] == 2 and strut_counts["col"] == 2
     assert summary["row"] == 3 and summary["col_span"] == 2
     assert "does not create or modify classification data" in dashboard.summary_text
+    lookups = lattice_click_lookup(dashboard)
+    assert {lookup.element_type for lookup in lookups.values()} == {
+        'junction', 'strut'
+    }
 
 
 def test_combined_dashboard_requires_both_scan_types(strut_lattice, tmp_path: Path) -> None:
