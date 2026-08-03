@@ -30,23 +30,27 @@ REQUIRED_COLUMNS = {
     "strut_id", "junction0", "junction1", "x", "y", "z",
     "n_dark_segments", "n_segments", "min_intensity", "status",
 }
-CLASSIFICATIONS = (
-    "present", "systematic_missing_strut", "stochastic_missing_strut",
-    "missing_candidate", "partial_candidate",
+DEFECT_CLASSIFICATIONS = ("systematic_missing", "missing", "broken")
+DISPLAY_GROUPS = (
+    "present", *DEFECT_CLASSIFICATIONS, "unreviewed", "rejected",
 )
+# Kept as an alias for callers that iterate the rendered trace groups.
+CLASSIFICATIONS = DISPLAY_GROUPS
 LABELS = {
     "present": "Present strut",
-    "systematic_missing_strut": "Systematic strut defect",
-    "stochastic_missing_strut": "Stochastic strut defect",
-    "missing_candidate": "Missing strut candidate",
-    "partial_candidate": "Partial/break candidate",
+    "systematic_missing": "Systematic missing",
+    "missing": "Missing",
+    "broken": "Broken",
+    "unreviewed": "Unreviewed measurement",
+    "rejected": "Rejected measurement",
 }
 COLORS = {
     "present": "#9CA3AF",
-    "systematic_missing_strut": "#E69F00",
-    "stochastic_missing_strut": "#D55E00",
-    "missing_candidate": "#CC79A7",
-    "partial_candidate": "#0072B2",
+    "systematic_missing": "#E69F00",
+    "missing": "#D55E00",
+    "broken": "#0072B2",
+    "unreviewed": "#CC79A7",
+    "rejected": "#56B4E9",
 }
 
 
@@ -150,37 +154,199 @@ def _ids_from_issue_json(value: Any) -> set[int]:
     return found
 
 
-def _issue_classifications(
-    scan_dir: Path, valid_ids: set[int]
-) -> tuple[dict[int, tuple[str, str]], str]:
-    findings: dict[int, tuple[str, str]] = {}
+def _record_id(record: Any, field: str) -> int:
+    if not isinstance(record, dict):
+        raise ValueError(f"{field} entries must be objects with an integer strut_id")
+    value = record.get("strut_id")
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(
+            f"{field} entries must be objects with an integer strut_id"
+        )
+    return value
+
+
+def _validate_manifest_parameters(
+    manifest: dict[str, Any], radius: int, cap_voxels: float
+) -> None:
+    if manifest.get("schema_version") != 1:
+        raise ValueError("strut classification manifest schema_version must be 1")
+    try:
+        manifest_radius = int(manifest["strut_radius"])
+        manifest_cap = float(manifest["cap_voxels"])
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValueError(
+            "strut classification manifest must record strut_radius and cap_voxels"
+        ) from exc
+    if manifest_radius != radius or manifest_cap != cap_voxels:
+        raise ValueError(
+            "strut classification manifest parameters do not match the selected "
+            f"scan: manifest r{manifest_radius}/c{manifest_cap:g}, "
+            f"selected r{radius}/c{cap_voxels:g}"
+        )
+
+
+def _manifest_classifications(
+    path: Path,
+    rows_by_id: dict[int, dict[str, str]],
+    radius: int,
+    cap_voxels: float,
+) -> dict[int, dict[str, str]]:
+    manifest = _read_json(path)
+    _validate_manifest_parameters(manifest, radius, cap_voxels)
+    findings: dict[int, dict[str, str]] = {}
+
+    def add(
+        field: str,
+        display_group: str,
+        allowed_statuses: set[str],
+        record: Any,
+    ) -> None:
+        strut_id = _record_id(record, field)
+        if strut_id not in rows_by_id:
+            raise ValueError(f"{path.name} contains unknown strut id {strut_id}")
+        if strut_id in findings:
+            raise ValueError(
+                f"strut {strut_id} is assigned more than once in {path.name}"
+            )
+        status = rows_by_id[strut_id]["status"].strip().lower()
+        if status not in allowed_statuses:
+            expected = "/".join(sorted(allowed_statuses))
+            raise ValueError(
+                f"strut {strut_id} cannot be {display_group}: raw status is "
+                f"{status!r}, expected {expected}"
+            )
+        issue = str(record.get("issue", ""))
+        reason = str(record.get("reason", ""))
+        related = record.get("related_junction_id")
+        review_note = record.get("review_note")
+        if not isinstance(review_note, str) or not review_note.strip():
+            raise ValueError(
+                f"{display_group} strut {strut_id} must include a review_note"
+            )
+        if display_group == "systematic_missing" and not issue:
+            raise ValueError(
+                f"systematic_missing strut {strut_id} must name an issue"
+            )
+        if display_group == "missing":
+            allowed_reasons = {"isolated", "missing_junction_corroboration"}
+            if reason not in allowed_reasons:
+                raise ValueError(
+                    f"missing strut {strut_id} reason must be one of "
+                    f"{sorted(allowed_reasons)}"
+                )
+            if reason == "missing_junction_corroboration":
+                if isinstance(related, bool) or not isinstance(related, int):
+                    raise ValueError(
+                        f"missing strut {strut_id} must name related_junction_id"
+                    )
+                endpoints = {
+                    int(rows_by_id[strut_id]["junction0"]),
+                    int(rows_by_id[strut_id]["junction1"]),
+                }
+                if related not in endpoints:
+                    raise ValueError(
+                        f"related junction {related} is not an endpoint of strut "
+                        f"{strut_id}"
+                    )
+            elif related is not None:
+                raise ValueError(
+                    f"isolated missing strut {strut_id} cannot name a related junction"
+                )
+        findings[strut_id] = {
+            "display_group": display_group,
+            "defect_classification": (
+                display_group if display_group in DEFECT_CLASSIFICATIONS else ""
+            ),
+            "issue": issue,
+            "reason": reason,
+            "related_junction_id": "" if related is None else str(related),
+            "review_note": review_note,
+        }
+
+    for field, display_group, allowed in (
+        ("systematic_missing", "systematic_missing", {"missing", "partial"}),
+        ("missing", "missing", {"missing"}),
+        ("broken", "broken", {"partial"}),
+        ("rejected_candidates", "rejected", {"missing", "partial"}),
+    ):
+        records = manifest.get(field, [])
+        if not isinstance(records, list):
+            raise ValueError(f"{path.name} field {field} must be a list")
+        for record in records:
+            add(field, display_group, allowed, record)
+    return findings
+
+
+def _legacy_classifications(
+    scan_dir: Path,
+    rows_by_id: dict[int, dict[str, str]],
+) -> tuple[dict[int, dict[str, str]], list[str]]:
+    findings: dict[int, dict[str, str]] = {}
     sources: list[str] = []
     patterns = (
-        ("strut_scan_systematic_*.json", "systematic_missing_strut", "systematic"),
-        ("strut_scan_stochastic_*.json", "stochastic_missing_strut", "stochastic"),
+        ("strut_scan_systematic_*.json", "systematic_missing", "systematic"),
+        ("strut_scan_stochastic_*.json", "missing", "stochastic"),
     )
-    for pattern, classification, prefix in patterns:
+    for pattern, display_group, prefix in patterns:
         for path in sorted(scan_dir.glob(pattern)):
             ids = _ids_from_issue_json(json.loads(path.read_text(encoding="utf-8")))
-            unknown = ids - valid_ids
+            unknown = ids - set(rows_by_id)
             if unknown:
                 raise ValueError(f"{path.name} contains unknown strut ids: {sorted(unknown)}")
             issue = re.sub(rf"^strut_scan_{prefix}_|\.json$", "", path.name)
             for strut_id in ids:
                 if strut_id in findings:
-                    prior = findings[strut_id]
+                    prior = findings[strut_id]["issue"]
                     raise ValueError(
                         f"strut {strut_id} is assigned by multiple issue files "
-                        f"({prior[1]} and {issue})"
+                        f"({prior} and {issue})"
                     )
-                findings[strut_id] = (classification, issue)
+                status = rows_by_id[strut_id]["status"].strip().lower()
+                allowed = (
+                    {"missing", "partial"} if prefix == "systematic" else {"missing"}
+                )
+                if status not in allowed:
+                    raise ValueError(
+                        f"legacy {prefix} issue assigns strut {strut_id} with "
+                        f"incompatible raw status {status!r}"
+                    )
+                findings[strut_id] = {
+                    "display_group": display_group,
+                    "defect_classification": display_group,
+                    "issue": issue if prefix == "systematic" else "",
+                    "reason": "isolated" if prefix == "stochastic" else "",
+                    "related_junction_id": "",
+                    "review_note": f"Imported from legacy artifact {path.name}.",
+                }
             sources.append(path.name)
-    note = (
-        "Issue classifications loaded from " + ", ".join(sources) + "."
-        if sources else
-        "No strut issue JSON files found; missing and partial struts remain candidates."
+    return findings, sources
+
+
+def _review_classifications(
+    scan_dir: Path,
+    rows: list[dict[str, str]],
+    radius: int,
+    cap_voxels: float,
+) -> tuple[dict[int, dict[str, str]], str]:
+    rows_by_id = {int(row["strut_id"]): row for row in rows}
+    manifest_path = scan_dir / "strut_defect_classification.json"
+    if manifest_path.is_file():
+        findings = _manifest_classifications(
+            manifest_path, rows_by_id, radius, cap_voxels
+        )
+        return findings, f"Reviewed classifications loaded from {manifest_path.name}."
+    findings, sources = _legacy_classifications(scan_dir, rows_by_id)
+    if sources:
+        return findings, (
+            "Legacy issue files normalized to the three-class review model: "
+            + ", ".join(sources)
+            + ". Create strut_defect_classification.json for reviewed breaks and "
+            "corroborating-junction provenance."
+        )
+    return {}, (
+        "No strut classification manifest found; non-present measurements are "
+        "in the review queue and are not counted as confirmed defects."
     )
-    return findings, note
 
 
 def _write_strut_lines(
@@ -188,17 +354,17 @@ def _write_strut_lines(
     rows: list[dict[str, str]],
     positions: list[list[float]],
     edges: list[tuple[int, int]],
-    issues: dict[int, tuple[str, str]],
+    findings: dict[int, dict[str, str]],
 ) -> tuple[dict[str, int], dict[str, tuple[int, ...]]]:
-    counts = dict.fromkeys(CLASSIFICATIONS, 0)
+    counts = dict.fromkeys(DISPLAY_GROUPS, 0)
     ids_by_classification: dict[str, list[int]] = {
-        classification: [] for classification in CLASSIFICATIONS
+        display_group: [] for display_group in DISPLAY_GROUPS
     }
     fields = [
         "x", "y", "z", "strut_id", "junction0", "junction1",
         "midpoint", "min_intensity", "n_dark_segments", "n_segments",
-        "status", "classification", "classification_label", "issue",
-        "hover_text",
+        "status", "defect_classification", "display_group", "display_label",
+        "issue", "reason", "related_junction_id", "review_note", "hover_text",
     ]
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=fields)
@@ -214,25 +380,37 @@ def _write_strut_lines(
             status = row["status"].strip().lower()
             if status not in {"present", "missing", "partial"}:
                 raise ValueError(f"strut {strut_id} has unknown status {status!r}")
-            if strut_id in issues:
-                classification, issue = issues[strut_id]
+            if strut_id in findings:
+                finding = findings[strut_id]
             else:
-                classification = {
-                    "present": "present",
-                    "missing": "missing_candidate",
-                    "partial": "partial_candidate",
-                }[status]
-                issue = ""
-            counts[classification] += 1
-            ids_by_classification[classification].append(strut_id)
-            label = LABELS[classification]
+                display_group = "present" if status == "present" else "unreviewed"
+                finding = {
+                    "display_group": display_group,
+                    "defect_classification": "",
+                    "issue": "",
+                    "reason": "",
+                    "related_junction_id": "",
+                    "review_note": (
+                        "" if status == "present"
+                        else "Raw non-present measurement omitted from the review manifest."
+                    ),
+                }
+            display_group = finding["display_group"]
+            counts[display_group] += 1
+            ids_by_classification[display_group].append(strut_id)
+            label = LABELS[display_group]
             midpoint = f"({row['x']}, {row['y']}, {row['z']})"
             hover = (
                 f"Strut ID: {strut_id}<br>Endpoints: {first} to {second}<br>"
                 f"Midpoint: {midpoint}<br>Status: {status}<br>"
                 f"Minimum intensity: {float(row['min_intensity']):.0f}<br>"
                 f"Dark segments: {row['n_dark_segments']} / {row['n_segments']}<br>"
-                f"Classification: {label}<br>Issue: {issue or '—'}<br>"
+                f"Defect classification: "
+                f"{finding['defect_classification'] or 'not classified'}<br>"
+                f"Display state: {label}<br>Issue: {finding['issue'] or '—'}<br>"
+                f"Reason: {finding['reason'] or '—'}<br>"
+                f"Related junction: {finding['related_junction_id'] or '—'}<br>"
+                f"Review note: {finding['review_note'] or '—'}<br>"
                 "Click to inspect axial CT pages"
             )
             base = {
@@ -240,15 +418,17 @@ def _write_strut_lines(
                 "midpoint": midpoint, "min_intensity": row["min_intensity"],
                 "n_dark_segments": row["n_dark_segments"],
                 "n_segments": row["n_segments"], "status": status,
-                "classification": classification,
-                "classification_label": label, "issue": issue,
-                "hover_text": hover,
+                "defect_classification": finding["defect_classification"],
+                "display_group": display_group, "display_label": label,
+                "issue": finding["issue"], "reason": finding["reason"],
+                "related_junction_id": finding["related_junction_id"],
+                "review_note": finding["review_note"], "hover_text": hover,
             }
             for point in (positions[first], positions[second], ("", "", "")):
                 writer.writerow({**base, "x": point[0], "y": point[1], "z": point[2]})
     return counts, {
-        classification: tuple(ids)
-        for classification, ids in ids_by_classification.items()
+        display_group: tuple(ids)
+        for display_group, ids in ids_by_classification.items()
     }
 
 
@@ -256,8 +436,8 @@ def _write_counts(path: Path, counts: dict[str, int]) -> None:
     with path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
         writer.writerow(["classification", "count", "color"])
-        for classification in CLASSIFICATIONS:
-            if classification != "present" and counts[classification]:
+        for classification in DEFECT_CLASSIFICATIONS:
+            if counts[classification]:
                 writer.writerow([LABELS[classification], counts[classification], COLORS[classification]])
 
 
@@ -307,28 +487,33 @@ def prepare_strut_dashboard(
     if len(positions) != int(summary.get("n_junctions", -1)):
         raise ValueError("registered JSON merged-node count does not match summary")
 
-    issues, classification_note = _issue_classifications(directory, set(ids))
+    findings, classification_note = _review_classifications(
+        directory, rows, radius, cap_voxels
+    )
     output_dir = directory / "crosshair"
     output_dir.mkdir(parents=True, exist_ok=True)
     lines_file = output_dir / f"strut_lines_r{radius}_c{_format_cap(cap_voxels)}.csv"
     counts_file = output_dir / f"strut_finding_counts_r{radius}_c{_format_cap(cap_voxels)}.csv"
     counts, ids_by_classification = _write_strut_lines(
-        lines_file, rows, positions, edges, issues
+        lines_file, rows, positions, edges, findings
     )
     _write_counts(counts_file, counts)
     volume_path = resolve_volume_path(
         directory, explicit=volume, summaries=(summary,)
     )
 
-    candidates = counts["missing_candidate"] + counts["partial_candidate"]
-    reviewed = counts["systematic_missing_strut"] + counts["stochastic_missing_strut"]
+    reviewed = sum(counts[name] for name in DEFECT_CLASSIFICATIONS)
     summary_text = (
         f"### Strut scan at radius {radius}, cap {cap_voxels:g}\n\n"
         f"- **{len(rows):,}** struts\n"
         f"- **{int(summary.get('n_missing', 0)):,}** missing\n"
         f"- **{int(summary.get('n_partial', 0)):,}** partial\n"
-        f"- **{reviewed:,}** issue-classified defects\n"
-        f"- **{candidates:,}** unreviewed candidates\n\n"
+        f"- **{reviewed:,}** reviewed defects\n"
+        f"- **{counts['systematic_missing']:,}** systematic missing\n"
+        f"- **{counts['missing']:,}** missing\n"
+        f"- **{counts['broken']:,}** broken\n"
+        f"- **{counts['unreviewed']:,}** measurements awaiting review\n"
+        f"- **{counts['rejected']:,}** rejected measurements\n\n"
         f"{classification_note}\n\n"
         "Thin struts and breaks entirely inside an end cap are outside this detector's sensitivity."
     )
@@ -347,22 +532,24 @@ def prepare_strut_dashboard(
 def strut_traces(dashboard: StrutDashboard) -> list[dict[str, Any]]:
     """Build file-backed 3D traces for all strut classifications."""
     traces: list[dict[str, Any]] = []
-    for classification in CLASSIFICATIONS:
-        if not dashboard.counts[classification]:
+    for display_group in DISPLAY_GROUPS:
+        if not dashboard.counts[display_group]:
             continue
-        query = f"classification == '{classification}'"
+        query = f"display_group == '{display_group}'"
         ref = lambda column: {"$ref": {
             "file": dashboard.lines_file.name, "column": column, "query": query,
         }}
         traces.append({
-            "type": "scatter3d", "mode": "lines", "name": LABELS[classification],
+            "type": "scatter3d", "mode": "lines", "name": LABELS[display_group],
             "x": ref("x"), "y": ref("y"), "z": ref("z"), "text": ref("hover_text"),
             "hovertemplate": "%{text}<extra></extra>",
             "line": {
-                "color": COLORS[classification],
-                "width": 1 if classification == "present" else 7,
+                "color": COLORS[display_group],
+                "width": 1 if display_group == "present" else 7,
             },
-            "opacity": 0.22 if classification == "present" else 1.0,
+            "opacity": 0.22 if display_group == "present" else (
+                0.65 if display_group == "rejected" else 1.0
+            ),
         })
     return traces
 
@@ -373,8 +560,8 @@ def strut_click_lookup(
     """Map strut trace points, including separator rows, to strut ids."""
     trace = trace_offset
     result: dict[int, TraceElementLookup] = {}
-    for classification in CLASSIFICATIONS:
-        element_ids = dashboard.element_ids_by_classification[classification]
+    for display_group in DISPLAY_GROUPS:
+        element_ids = dashboard.element_ids_by_classification[display_group]
         if not element_ids:
             continue
         result[trace] = TraceElementLookup(

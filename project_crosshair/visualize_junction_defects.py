@@ -41,14 +41,14 @@ LABELS = {
     "systematic_missing_region": "Systematic missing region",
     "confirmed_isolated_missing": "Confirmed isolated defect",
     "isolated_candidate": "Isolated defect candidate",
-    "other_dark_candidate": "Other dark candidate",
+    "other_dark_candidate": "Systematic missing",
     "rejected_candidate": "Rejected candidate",
     "unresolved_candidate": "Unresolved candidate",
 }
 COLORS = {
     "present": "#9CA3AF", "systematic_missing_region": "#E69F00",
     "confirmed_isolated_missing": "#D55E00", "isolated_candidate": "#CC79A7",
-    "other_dark_candidate": "#0072B2", "rejected_candidate": "#56B4E9",
+    "other_dark_candidate": "#F0E442", "rejected_candidate": "#56B4E9",
     "unresolved_candidate": "#F0E442",
 }
 

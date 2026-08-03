@@ -60,7 +60,9 @@ def _scan_both(lattice, output_dir: Path) -> None:
     assert "Error" not in strut_result
 
 
-def test_prepares_true_strut_lines_and_raw_candidates(strut_lattice, tmp_path: Path) -> None:
+def test_prepares_true_strut_lines_and_unreviewed_queue(
+    strut_lattice, tmp_path: Path
+) -> None:
     output_dir = tmp_path / "scan"
     _scan_both(strut_lattice, output_dir)
 
@@ -69,9 +71,10 @@ def test_prepares_true_strut_lines_and_raw_candidates(strut_lattice, tmp_path: P
     )
 
     assert (dashboard.radius, dashboard.cap_voxels) == (RADIUS, CAP)
-    assert dashboard.counts["missing_candidate"] == 1
-    assert dashboard.counts["partial_candidate"] == 1
-    assert dashboard.counts["systematic_missing_strut"] == 0
+    assert dashboard.counts["unreviewed"] == 2
+    assert dashboard.counts["systematic_missing"] == 0
+    assert dashboard.counts["missing"] == 0
+    assert dashboard.counts["broken"] == 0
     with dashboard.lines_file.open(newline="", encoding="utf-8") as stream:
         rows = list(csv.DictReader(stream))
     assert len(rows) == 3 * strut_lattice.n_struts
@@ -79,8 +82,12 @@ def test_prepares_true_strut_lines_and_raw_candidates(strut_lattice, tmp_path: P
         row for row in rows
         if int(row["strut_id"]) == strut_lattice.missing_strut_id
     ]
-    assert {row["classification"] for row in missing_rows} == {"missing_candidate"}
+    assert {row["display_group"] for row in missing_rows} == {"unreviewed"}
+    assert {row["defect_classification"] for row in missing_rows} == {""}
     assert "Endpoints:" in missing_rows[0]["hover_text"]
+    assert dashboard.counts_file.read_text().splitlines() == [
+        "classification,count,color"
+    ]
 
 
 def test_issue_files_enrich_struts_without_a_unified_manifest(
@@ -97,10 +104,213 @@ def test_issue_files_enrich_struts_without_a_unified_manifest(
         output_dir, registered_json=strut_lattice.registered_json_path,
     )
 
-    assert dashboard.counts["systematic_missing_strut"] == 1
-    assert dashboard.counts["missing_candidate"] == 0
+    assert dashboard.counts["systematic_missing"] == 1
+    assert dashboard.counts["unreviewed"] == 1
     assert issue_path.name in dashboard.classification_note
-    assert "Systematic strut defect,1" in dashboard.counts_file.read_text()
+    assert "Systematic missing,1" in dashboard.counts_file.read_text()
+
+
+def test_unified_manifest_classifies_missing_and_broken(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    (output_dir / "strut_defect_classification.json").write_text(json.dumps({
+        "schema_version": 1,
+        "strut_radius": RADIUS,
+        "cap_voxels": CAP,
+        "systematic_missing": [],
+        "missing": [{
+            "strut_id": strut_lattice.missing_strut_id,
+            "reason": "isolated",
+            "related_junction_id": None,
+            "review_note": "empty scored span",
+        }],
+        "broken": [{
+            "strut_id": strut_lattice.partial_strut_id,
+            "review_note": "mid-span discontinuity",
+        }],
+        "rejected_candidates": [],
+    }))
+
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    assert dashboard.counts["missing"] == 1
+    assert dashboard.counts["broken"] == 1
+    assert dashboard.counts["unreviewed"] == 0
+    assert "strut_defect_classification.json" in dashboard.classification_note
+    counts = dashboard.counts_file.read_text()
+    assert "Missing,1" in counts
+    assert "Broken,1" in counts
+    with dashboard.lines_file.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    broken = next(
+        row for row in rows
+        if int(row["strut_id"]) == strut_lattice.partial_strut_id
+    )
+    assert broken["status"] == "partial"
+    assert broken["defect_classification"] == "broken"
+    assert broken["display_group"] == "broken"
+
+
+def test_manifest_records_missing_junction_provenance(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    with (output_dir / f"strut_scan_r{RADIUS}_c{int(CAP)}.csv").open(
+        newline="", encoding="utf-8"
+    ) as stream:
+        row = next(
+            item for item in csv.DictReader(stream)
+            if int(item["strut_id"]) == strut_lattice.missing_strut_id
+        )
+    related_junction = int(row["junction0"])
+    (output_dir / "strut_defect_classification.json").write_text(json.dumps({
+        "schema_version": 1,
+        "strut_radius": RADIUS,
+        "cap_voxels": CAP,
+        "systematic_missing": [],
+        "missing": [{
+            "strut_id": strut_lattice.missing_strut_id,
+            "reason": "missing_junction_corroboration",
+            "related_junction_id": related_junction,
+            "review_note": "supports the junction finding",
+        }],
+        "broken": [],
+        "rejected_candidates": [],
+    }))
+
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+    with dashboard.lines_file.open(newline="", encoding="utf-8") as stream:
+        rows = list(csv.DictReader(stream))
+    finding = next(
+        item for item in rows
+        if int(item["strut_id"]) == strut_lattice.missing_strut_id
+    )
+    assert finding["reason"] == "missing_junction_corroboration"
+    assert finding["related_junction_id"] == str(related_junction)
+    assert f"Related junction: {related_junction}" in finding["hover_text"]
+
+
+def test_manifest_rejects_parameter_mismatch_and_incompatible_status(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    manifest_path = output_dir / "strut_defect_classification.json"
+    manifest = {
+        "schema_version": 1,
+        "strut_radius": RADIUS + 1,
+        "cap_voxels": CAP,
+        "systematic_missing": [],
+        "missing": [],
+        "broken": [],
+        "rejected_candidates": [],
+    }
+    manifest_path.write_text(json.dumps(manifest))
+
+    with pytest.raises(ValueError, match="parameters do not match"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
+
+    manifest["strut_radius"] = RADIUS
+    manifest["broken"] = [{"strut_id": strut_lattice.missing_strut_id}]
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="raw status is 'missing'"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
+
+    manifest["broken"] = [{"strut_id": strut_lattice.partial_strut_id}]
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="must include a review_note"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
+
+
+def test_manifest_systematic_precedence_and_ignores_legacy_files(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    (output_dir / "strut_scan_stochastic_legacy.json").write_text(json.dumps({
+        "strut_ids": [strut_lattice.missing_strut_id]
+    }))
+    (output_dir / "strut_defect_classification.json").write_text(json.dumps({
+        "schema_version": 1,
+        "strut_radius": RADIUS,
+        "cap_voxels": CAP,
+        "systematic_missing": [{
+            "strut_id": strut_lattice.partial_strut_id,
+            "issue": "removed_face",
+            "review_note": "systematic attribution wins",
+        }],
+        "missing": [{
+            "strut_id": strut_lattice.missing_strut_id,
+            "reason": "isolated",
+            "related_junction_id": None,
+            "review_note": "reviewed isolated absence",
+        }],
+        "broken": [],
+        "rejected_candidates": [],
+    }))
+
+    dashboard = prepare_strut_dashboard(
+        output_dir, registered_json=strut_lattice.registered_json_path,
+    )
+
+    assert dashboard.counts["systematic_missing"] == 1
+    assert dashboard.counts["missing"] == 1
+    assert dashboard.counts["broken"] == 0
+    assert "legacy" not in dashboard.classification_note.lower()
+
+
+def test_manifest_rejects_duplicate_and_unknown_ids(
+    strut_lattice, tmp_path: Path
+) -> None:
+    output_dir = tmp_path / "scan"
+    _scan_both(strut_lattice, output_dir)
+    manifest_path = output_dir / "strut_defect_classification.json"
+    manifest = {
+        "schema_version": 1,
+        "strut_radius": RADIUS,
+        "cap_voxels": CAP,
+        "systematic_missing": [{
+            "strut_id": strut_lattice.missing_strut_id,
+            "issue": "removed_face",
+            "review_note": "reviewed systematic absence",
+        }],
+        "missing": [{
+            "strut_id": strut_lattice.missing_strut_id,
+            "reason": "isolated",
+            "review_note": "reviewed isolated absence",
+        }],
+        "broken": [],
+        "rejected_candidates": [],
+    }
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="assigned more than once"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
+
+    manifest["systematic_missing"] = []
+    manifest["missing"] = [{
+        "strut_id": strut_lattice.n_struts + 1,
+        "reason": "isolated",
+    }]
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="unknown strut id"):
+        prepare_strut_dashboard(
+            output_dir, registered_json=strut_lattice.registered_json_path,
+        )
 
 
 def test_unknown_issue_id_is_rejected(strut_lattice, tmp_path: Path) -> None:
@@ -166,7 +376,7 @@ def test_combined_dashboard_integrates_both_element_types(
     names = {trace["name"] for trace in lattice["spec"]["data"]}
     assert "Present" in names
     assert "Present strut" in names
-    assert "Missing strut candidate" in names
+    assert "Unreviewed measurement" in names
     assert lattice["row"] == 1 and lattice["col"] == 1
     assert detail["row"] == 1 and detail["col"] == 2
     assert junction_counts["row"] == 2 and junction_counts["col"] == 1

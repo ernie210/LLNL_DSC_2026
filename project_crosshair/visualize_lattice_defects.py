@@ -24,6 +24,7 @@ from project_crosshair.visualize_junction_defects import (
     prepare_crosshair_data,
 )
 from project_crosshair.visualize_strut_defects import (
+    DEFECT_CLASSIFICATIONS,
     StrutDashboard,
     _scene_layout,
     prepare_strut_dashboard,
@@ -77,7 +78,8 @@ def prepare_lattice_dashboard(
         count for label, count in junction.counts.items() if label != "present"
     )
     strut_nonpresent = sum(
-        count for label, count in strut.counts.items() if label != "present"
+        strut.counts[classification]
+        for classification in DEFECT_CLASSIFICATIONS
     )
     summary_text = (
         "### Combined lattice defect view\n\n"
@@ -85,7 +87,9 @@ def prepare_lattice_dashboard(
         f"- Strut radius: **{strut.radius} voxels**\n"
         f"- Strut end cap: **{strut.cap_voxels:g} voxels**\n"
         f"- Junction findings shown: **{junction_nonpresent:,}**\n"
-        f"- Strut findings shown: **{strut_nonpresent:,}**\n\n"
+        f"- Reviewed strut defects shown: **{strut_nonpresent:,}**\n"
+        f"- Strut measurements awaiting review: "
+        f"**{strut.counts['unreviewed']:,}**\n\n"
         f"{junction.classification_note}\n\n"
         f"{strut.classification_note}\n\n"
         "Junction and strut classifications come from their existing scan artifacts; "

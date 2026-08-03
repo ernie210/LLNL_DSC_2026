@@ -18,9 +18,9 @@ Combine existing junction and strut findings spatially without rescanning, chang
    ```
 
    Optional selectors are `--junction-radius <R>`, `--strut-radius <R>`, `--cap-voxels <C>`, `--registered-json "<path>"`, and `--volume "<path>"`. Keep the command open while using the click-to-inspect viewer; stop it with Ctrl+C.
-4. Preserve junction classifications from `junction_defect_classification.json`. Preserve strut CSV status and enrich it only from existing systematic/stochastic strut issue JSON files.
+4. Preserve junction classifications from `junction_defect_classification.json`. Preserve raw strut CSV status and load reviewed `systematic_missing`, `missing`, and `broken` defects from `strut_defect_classification.json`. Keep omitted non-present struts in the review queue rather than counting them as defects; accept legacy systematic/stochastic issue files only as a compatibility fallback.
 5. Inspect the snapshot. Confirm that junction nodes and strut lines align in the same registered frame, each legend layer toggles cleanly, separate count charts are readable, and the shared summary records all selected parameters.
-6. Report the Crosshair URL, junction radius, strut radius, cap, classification sources, both finding counts, `<scan-dir>/crosshair/`, and snapshot path.
+6. Report the Crosshair URL, junction radius, strut radius, cap, classification sources, junction finding count, the three reviewed strut defect counts, the strut review-queue count, `<scan-dir>/crosshair/`, and snapshot path.
 
 ## Display Contract
 

@@ -148,20 +148,25 @@ strut phase on a MAJOR misalignment.
 9. **Account for the systematic region at strut level.** Each row of the strut
    CSV carries the merged ids of its two endpoint junctions. A flagged strut
    with an endpoint inside a systematic region you identified in step 5 belongs
-   to that region, not to the defect list — a strut into a machined-off face is
-   absent for the same reason the face is. Report the count separately; do not
-   drop it silently.
+   to that region — a strut into a machined-off face is absent for the same
+   reason the face is. Its reviewed defect class is `systematic_missing`,
+   including when its raw detector status is `partial`. Report the count
+   separately; do not drop it silently.
 
    Then split what remains in two: struts incident to a junction you reported as
    missing, and isolated ones. The first group is corroboration — a missing
    junction means all twelve of its struts are absent, so finding them is a
-   consistency check on the junction result, not twelve extra defects. The
-   isolated ones are the strut-level finding.
+   consistency check on the junction result, not twelve extra defects. Both use
+   the reviewed class `missing`; preserve the distinction in the manifest's
+   `reason` and `related_junction_id` fields. The isolated ones are the new
+   strut-level finding.
 
 10. **Triage a sample of the `partial`s**, and of the isolated missing struts.
     Take an element view of each one in the sample (*How much to look at*). A
     partial is evidence, not a verdict, and two different things produce it —
-    see *Reading a partial* below.
+    see *Reading a partial* below. Only a reviewed in-span discontinuity becomes
+    the final `broken` class. Leave every unreviewed partial in the review
+    queue rather than calling it broken.
 
 11. **Write `lattice_scan_report.md`** in the output directory (see Report).
 
@@ -296,7 +301,9 @@ apart:
   cylinder exists to recover.
 
 If raising the cap converts a partial to missing, it was bleed. If it survives a
-cap that visibly clears both junctions, report it as a break candidate.
+cap that visibly clears both junctions and its element views confirm an in-span
+discontinuity, classify it as `broken`. A partial that has not been reviewed is
+an unreviewed measurement, not a defect classification.
 
 ## Choosing the strut parameters
 
@@ -546,25 +553,32 @@ behind it is an incomplete report. Include:
 
 ### Struts
 
-- **Systematic verdict: YES / NO**, and the count of missing struts attributed
-  to each systematic region, with the endpoint junctions that put them there.
-  Write their ids and positions to `strut_scan_systematic_<issue>.json`.
+- **Systematic verdict: YES / NO**, and the count of raw missing or partial
+  struts attributed to each systematic region, with the endpoint junctions that
+  put them there. Their reviewed class is `systematic_missing`.
 - **Corroborating struts** — those incident to a junction you reported missing.
-  Give the count and say explicitly that they are a consistency check on the
-  junction finding rather than independent defects.
-- **Stochastic verdict: YES / NO** for the isolated missing struts that remain.
-  Write their ids and positions to `strut_scan_stochastic_<issue>.json`.
+  Their reviewed class is `missing` with reason
+  `missing_junction_corroboration` and the affected endpoint in
+  `related_junction_id`. Give the count and say explicitly that they are a
+  consistency check on the junction finding rather than independent defects.
+- **Missing verdict: YES / NO** for the isolated missing struts that remain.
+  Their reviewed class is `missing` with reason `isolated`.
 - **Partial struts** — the count, and for each one in the viewed sample whether
   the element view showed junction bleed (a bright *end* segment, meaning the
   cap is short) or a genuine mid-span break. Give the image filename for each.
   State the sample: how many were viewed out of how many, and how they were
-  chosen. If any were reclassified by raising the cap, say so. Report break
-  candidates as candidates, not as confirmed breaks.
-- **Statistics**: number missing / total, split into systematic, corroborating
-  and isolated; plus number partial / total split into bleed and break
-  candidates. Those must account for every flagged strut at the reporting
-  parameters. The bleed/break split is over the sample viewed — give the sample
-  size beside it, and do not extrapolate the split to the unviewed rest.
+  chosen. If any were reclassified by raising the cap, say so. Only reviewed
+  in-span discontinuities receive the `broken` class; unviewed partials remain
+  in the review queue.
+- **Reviewed manifest** — write `strut_defect_classification.json` with
+  `schema_version: 1`, `strut_radius`, `cap_voxels`, and lists named
+  `systematic_missing`, `missing`, `broken`, and
+  `rejected_candidates`. Each record has `strut_id` and `review_note`;
+  systematic records also have `issue`, while missing records have `reason`
+  and nullable `related_junction_id`. A strut appears in at most one list.
+- **Statistics**: report raw missing and partial counts, then reviewed counts for
+  systematic missing, missing, and broken, plus rejected and unreviewed
+  measurements. Do not extrapolate reviewed break counts from a sample.
 - **Sensitivity not claimed** — state plainly that this scan detects *absence*
   only: a thin strut reads as present, and so does a break that falls entirely
   inside one of the end caps. A clean strut result does not mean the struts are
@@ -600,6 +614,11 @@ and that reasoning has already produced a wrong conclusion once.
 - A sample of the `partial`s has been looked at and classified as bleed or
   break, on the same rule, and the report gives the sample size next to the
   split.
+- `strut_defect_classification.json` records the same radius and cap as the
+  chosen scan. Every listed id exists in the strut CSV and occurs once.
+  `missing` records have raw status `missing`; `broken` records have raw
+  status `partial`; `systematic_missing` may have either status and takes
+  precedence. Omitted non-present rows are explicitly counted as unreviewed.
 - **The bleed gauge is saturated: every strut incident to a junction you
   reported missing reads `missing` itself.** If any reads `partial`, the cap is
   too short — the junction's own material is bleeding into the end segments —
