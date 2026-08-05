@@ -1,4 +1,7 @@
 import numpy as np
+import matplotlib
+
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from skimage import measure
 import os
@@ -29,6 +32,7 @@ def visualize_3d(file_path, output_path, threshold=0.5, downsample_factor=2, ele
     
     print("Normalizing data...")
     # Normalize data to 0-1 range to make thresholding predictable
+    data = data.astype(np.float32, copy=False)
     d_min, d_max = data.min(), data.max()
     if d_min != d_max:
         data = (data - d_min) / (d_max - d_min)
@@ -100,6 +104,7 @@ def visualize_3d_with_skeleton(file_path, skeleton_path, output_path, threshold=
     
     print("Normalizing data...")
     # Normalize data to 0-1 range to make thresholding predictable
+    data = data.astype(np.float32, copy=False)
     d_min, d_max = data.min(), data.max()
     if d_min != d_max:
         data = (data - d_min) / (d_max - d_min)

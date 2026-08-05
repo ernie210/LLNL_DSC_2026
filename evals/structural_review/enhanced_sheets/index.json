@@ -1,0 +1,10 @@
+{
+  "generated": {
+    "missing": "evals\\structural_review\\enhanced_sheets\\missing_review.png",
+    "cut_short": "evals\\structural_review\\enhanced_sheets\\cut_short_review.png",
+    "disconnected": "evals\\structural_review\\enhanced_sheets\\disconnected_review.png",
+    "low_density": "evals\\structural_review\\enhanced_sheets\\low_density_review.png",
+    "thin": "evals\\structural_review\\enhanced_sheets\\thin_review.png"
+  },
+  "warning": "Classes are registered-design candidates. Calibrate density/thickness ratios on verified healthy and defective struts before treating them as ground truth."
+}

@@ -1,0 +1,13 @@
+{
+  "downsample_factor": 5.0,
+  "expected_struts": 18468,
+  "reviewed_annotations": 209,
+  "reviewed_counts": {
+    "missing": 19,
+    "cut_short": 23,
+    "disconnected": 57,
+    "low_density": 53,
+    "thin": 57,
+    "uncertain": 0
+  }
+}

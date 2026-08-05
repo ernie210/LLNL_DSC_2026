@@ -1,0 +1,41 @@
+{
+  "input": "data\\unitcell\\unitcell.npy",
+  "shape": [
+    256,
+    256,
+    256
+  ],
+  "dtype": "float32",
+  "data_range": [
+    -0.003128750016912818,
+    0.015257691964507103
+  ],
+  "slice_index": 128,
+  "axis": 0,
+  "comparison_image": "data\\unitcell\\threshold_comparison\\threshold_comparison.png",
+  "recommendation_basis": "candidate foreground fraction closest to 10%",
+  "recommended_threshold": 0.003,
+  "results": [
+    {
+      "threshold": 0.003,
+      "mask": "data\\unitcell\\threshold_comparison\\mask_threshold_0.003.npy",
+      "foreground_voxels": 780596,
+      "background_voxels": 15996620,
+      "foreground_fraction": 0.04652714729309082
+    },
+    {
+      "threshold": 0.005,
+      "mask": "data\\unitcell\\threshold_comparison\\mask_threshold_0.005.npy",
+      "foreground_voxels": 721774,
+      "background_voxels": 16055442,
+      "foreground_fraction": 0.04302108287811279
+    },
+    {
+      "threshold": 0.007,
+      "mask": "data\\unitcell\\threshold_comparison\\mask_threshold_0.007.npy",
+      "foreground_voxels": 712688,
+      "background_voxels": 16064528,
+      "foreground_fraction": 0.042479515075683594
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+[mcp_servers.segmentation-tools]
+command = "C:\\Users\\ernes\\.cache\\codex-runtimes\\codex-primary-runtime\\dependencies\\python\\python.exe"
+args = ["C:\\Users\\ernes\\Documents\\DSI Project\\llnl_data_science_challenge_2026\\src\\mcp_server.py"]
+env = {}
