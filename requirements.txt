@@ -2,6 +2,6 @@ numpy
 matplotlib
 fastmcp
 scikit-image
+skan
 tifffile
-pandas
-pyarrow
+pytest
